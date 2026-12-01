@@ -1,0 +1,1127 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UnderwriteBench: Credit Risk Scoring Benchmark and Leaderboard</title>
+<meta name="description" content="Credit risk scoring leaderboard comparing tabular foundation models, gradient boosting, decision encoders, LLMs, quantum and spiking models under one protocol.">
+<link rel="canonical" href="https://maximer-v.github.io/underwritebench/">
+<meta name="author" content="Javier Mancilla Montero">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:,">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="UnderwriteBench">
+<meta property="og:title" content="UnderwriteBench: Credit Risk Scoring Benchmark and Leaderboard">
+<meta property="og:description" content="Credit risk scoring leaderboard comparing tabular foundation models, gradient boosting, decision encoders, LLMs, quantum and spiking models under one protocol.">
+<meta property="og:url" content="https://maximer-v.github.io/underwritebench/">
+<meta property="og:image" content="https://maximer-v.github.io/underwritebench/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="UnderwriteBench, a credit risk scoring benchmark across six model families">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="UnderwriteBench: Credit Risk Scoring Benchmark and Leaderboard">
+<meta name="twitter:description" content="Credit risk scoring leaderboard comparing tabular foundation models, gradient boosting, decision encoders, LLMs, quantum and spiking models under one protocol.">
+<meta name="twitter:image" content="https://maximer-v.github.io/underwritebench/og-image.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://maximer-v.github.io/underwritebench/#website", "name": "UnderwriteBench", "url": "https://maximer-v.github.io/underwritebench/", "description": "Credit risk scoring leaderboard comparing tabular foundation models, gradient boosting, decision encoders, LLMs, quantum and spiking models under one protocol.", "inLanguage": "en", "author": {"@type": "Person", "name": "Javier Mancilla Montero", "url": "https://www.linkedin.com/in/mancillamontero/", "sameAs": ["https://www.linkedin.com/in/mancillamontero/"], "affiliation": {"@type": "Organization", "name": "SquareOne Labs"}}}, {"@type": "Dataset", "name": "UnderwriteBench v0.1 leaderboard", "description": "ROC-AUC, PR-AUC, KS, Brier score and calibration error of 26 credit risk models on 4,500 test clients of the UCI Default of Credit Card Clients dataset, mean of three seeds, with 95% bootstrap intervals.", "url": "https://maximer-v.github.io/underwritebench/#leaderboard", "creator": {"@type": "Person", "name": "Javier Mancilla Montero", "url": "https://www.linkedin.com/in/mancillamontero/", "sameAs": ["https://www.linkedin.com/in/mancillamontero/"], "affiliation": {"@type": "Organization", "name": "SquareOne Labs"}}, "inLanguage": "en", "keywords": ["credit risk", "credit scoring", "benchmark", "leaderboard", "tabular foundation models", "large language models", "quantum machine learning", "spiking neural networks"], "isBasedOn": "https://doi.org/10.24432/C55S3H", "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": "https://maximer-v.github.io/underwritebench/leaderboard.csv"}]}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,300..800&family=Google+Sans+Code:wght@400;500&display=swap">
+<style>
+/* Light-only site. Layout: centred 1160px column, sticky blurred header, paper-style hero, numbered sections,
+   bordered white cards, dark footer. Type: Google Sans Flex for text, Google Sans Code for code. */
+:root {
+  color-scheme: light;
+  --page: #ffffff; --card: #ffffff; --sunken: #f8f9fc; --tint: #eff2f7;
+  --ink: #121317; --ink-2: #45474d; --ink-3: #5b5f67; --line: #e3e5ea; --line-strong: #b8c4db;
+  --accent: #2b4fda; --accent-dark: #2342b8; --accent-tint: #eef2ff; --accent-light: #dce6ff;
+  --button: #202124; --button-hover: #34363b; --button-ink: #ffffff;
+  --header: rgba(255, 255, 255, 0.93); --header-line: #eceef2;
+  --footer: #17191f; --footer-ink: #e4e8f2; --footer-ink-2: #b8bfcd; --footer-line: rgba(255, 255, 255, 0.15);
+  --code-bg: #171a24; --code-ink: #e4e8f2; --code-muted: #aeb9ce; --code-key: #a9bcff; --code-val: #f2cf86;
+  --task: #5b4b8a; --task-tint: #f2eff9; --task-line: #cfc6e6;
+  --agent: #1f2a24; --service: #55615b; --service-tint: #f0f2ee; --service-line: #c9d0c8;
+  --verify: #2a7a4b; --verify-tint: #eaf4e6; --verify-line: #b9d8bf;
+  --pass: #2a7a4b; --pass-tint: #e6f3e6; --fail: #b3392f; --fail-tint: #fbe9e6; --partial: #9a6a12; --partial-tint: #fbf1d8;
+  --cat-pfn: #2b4fda; --cat-gbm: #26b3a8; --cat-encoder: #9d87ef; --cat-llm: #f06b7e; --cat-quantum: #7143bd; --cat-neuro: #4aa0ea;
+  --font-display: "Google Sans Flex", "Google Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Google Sans Flex", "Google Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 12px; --radius-sm: 8px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 40; background: var(--header); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { color: var(--accent-dark); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--font-display); color: var(--ink); text-wrap: balance; }
+p { margin: 0; }
+svg { flex: none; }
+code, pre { font-family: var(--font-mono); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: 16px; top: -60px; z-index: 50; padding: 8px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); }
+.skip:focus { top: calc(env(safe-area-inset-top, 0px) + 10px); }
+.container { width: 100%; max-width: 1240px; margin: 0 auto; padding-left: max(40px, env(safe-area-inset-left, 0px)); padding-right: max(40px, env(safe-area-inset-right, 0px)); }
+
+/* header */
+.site-header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; height: 88px; border-bottom: 1px solid var(--header-line); background: var(--header); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.nav-wrap { display: flex; align-items: center; gap: 25px; max-width: 1320px; height: 100%; margin: auto; padding-left: max(40px, env(safe-area-inset-left, 0px)); padding-right: max(40px, env(safe-area-inset-right, 0px)); }
+.wordmark { color: var(--ink); font-family: var(--font-display); font-size: 25px; font-weight: 550; letter-spacing: -0.02em; white-space: nowrap; }
+.wordmark:hover { color: var(--ink); }
+.nav-links { display: flex; align-items: center; gap: 30px; margin-left: auto; min-width: 0; overflow-x: auto; scrollbar-width: none; color: var(--ink-2); font-size: 13px; font-weight: 450; white-space: nowrap; }
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-links a { color: var(--ink-2); }
+.nav-links a:hover { color: var(--accent); }
+.nav-links .out { display: inline-flex; align-items: center; gap: 5px; color: var(--accent-dark); font-weight: 650; }
+.nav-links .back { display: inline-flex; align-items: center; gap: 6px; }
+
+/* hero */
+.hero { padding-top: 80px; padding-bottom: 36px; text-align: center; }
+.hero-title { max-width: 1000px; margin: 0 auto; font-size: clamp(30px, 3.7vw, 46px); font-weight: 450; letter-spacing: -0.03em; line-height: 1.16; }
+.hero-authors { margin: 30px auto 0; color: var(--ink); font-size: 15px; line-height: 1.95; }
+.hero-authors strong { font-weight: 600; }
+.hero-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; margin: 6px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.7; }
+.hero-contact { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-weight: 550; text-decoration: none; }
+.hero-contact:hover { text-decoration: underline; }
+.hero-links { display: grid; justify-items: center; gap: 12px; margin-top: 34px; }
+.hero-links-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.pill { display: inline-flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 22px; border: 1px solid var(--button); border-radius: 999px; background: var(--button); color: var(--button-ink); font: inherit; font-size: 12px; font-weight: 500; line-height: 1; cursor: pointer; transition: background .2s, transform .2s; }
+.pill:hover { background: var(--button-hover); color: var(--button-ink); transform: translateY(-2px); }
+.pill .lbl { display: inline-flex; align-items: center; gap: 8px; }
+.pill.ghost { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+.pill.ghost:hover { background: var(--tint); color: var(--ink); }
+.hero-licenses, .hero-release { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 16px; margin: 14px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.7; }
+.hero-release { margin-top: 6px; }
+.hero-licenses strong, .hero-release strong { color: var(--ink-2); font-weight: 650; }
+.lic-label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-weight: 650; }
+
+/* overview strip */
+.ov { margin-top: 34px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: #fbfcfe; }
+.ov-flow { display: grid; grid-template-columns: minmax(0, 1fr) 70px minmax(0, 1fr) 70px minmax(0, 1fr) 70px minmax(0, 1fr); align-items: stretch; }
+.ov-node { --role: var(--ink-2); --role-tint: var(--tint); --role-line: var(--line-strong); display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 13px 15px 12px; border: 1px solid var(--role-line); border-radius: 10px; background: var(--card); text-align: left; }
+.ov-node[data-role="task"] { --role: var(--task); --role-tint: var(--task-tint); --role-line: var(--task-line); }
+.ov-node[data-role="agent"] { --role: var(--agent); --role-tint: var(--tint); --role-line: var(--line-strong); }
+.ov-node[data-role="service"] { --role: var(--service); --role-tint: var(--service-tint); --role-line: var(--service-line); }
+.ov-node[data-role="verify"] { --role: var(--verify); --role-tint: var(--verify-tint); --role-line: var(--verify-line); }
+.ov-head { display: flex; align-items: center; gap: 9px; min-height: 37px; }
+.ov-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--role-tint); color: var(--role); }
+.ov-title { font-size: 14.5px; font-weight: 650; letter-spacing: -0.2px; line-height: 1.25; }
+.ov-sub { color: var(--ink-2); font-size: 12.5px; }
+.ov-part { padding: 8px 11px; border: 1px solid var(--role-line); border-radius: 7px; background: var(--role-tint); font-size: 12.5px; font-weight: 600; line-height: 1.35; }
+.ov-part.dashed { background: var(--card); border-style: dashed; }
+.ov-part small { display: block; color: var(--ink-2); font-size: 11px; font-weight: 450; }
+.ov-frame { display: grid; gap: 8px; padding: 9px 11px 11px; border: 1.5px dashed var(--line-strong); border-radius: 10px; }
+.ov-frame-label, .ov-group-label { color: var(--ink-3); font-size: 9.5px; font-weight: 650; letter-spacing: 1.2px; text-transform: uppercase; }
+.ov-model { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border-radius: 8px; background: var(--agent); color: #fff; font-size: 13px; font-weight: 650; }
+.ov-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.ov-chips li { padding: 1px 7px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); color: var(--ink-2); font-size: 10.5px; font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.ov-stat { color: var(--ink-2); font-size: 13px; }
+.ov-stat b { margin-right: 4px; color: var(--ink); font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ov-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ov-tile { padding: 5px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--sunken); color: var(--ink-2); font-size: 10px; font-weight: 650; letter-spacing: .4px; line-height: 1.35; text-align: center; text-transform: uppercase; }
+.ov-tile span { display: block; color: var(--ink); font-size: 12px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.ov-group { display: grid; gap: 6px; }
+.ov-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; }
+.ov-check i { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--verify-tint); color: var(--verify); font-style: normal; }
+.ov-note { color: var(--ink-2); font-size: 11.5px; line-height: 1.5; }
+.ov-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; margin-top: auto; padding-top: 4px; font-size: 11.5px; font-weight: 650; }
+.ov-arrow { display: grid; align-content: center; justify-items: center; gap: 6px; padding: 0 4px; text-align: center; }
+.ov-arrow span { color: var(--ink-2); font-size: 10.5px; font-weight: 600; line-height: 1.35; }
+.ov-arrow svg { color: var(--ink-3); }
+.ov-caption { max-width: 860px; margin: 16px auto 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.7; text-align: center; text-wrap: pretty; }
+.ov-caption a { display: inline-flex; align-items: center; gap: 4px; font-weight: 650; }
+
+/* sections */
+.section { padding-top: 60px; padding-bottom: 64px; }
+.section-heading { margin-bottom: 30px; }
+.section-title { font-size: 27px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; }
+.section-title .n { margin-right: 14px; color: var(--ink-3); font-variant-numeric: tabular-nums; font-weight: 400; }
+.lede { max-width: 800px; margin-top: 14px; color: var(--ink-2); font-size: 15px; line-height: 1.75; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.eyebrow { display: flex; align-items: center; gap: 9px; color: var(--ink-3); font-size: 10px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; }
+.text-link { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 650; }
+.muted { color: var(--ink-3); }
+
+/* data */
+.data-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 16px; padding: 18px 20px; }
+.data-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--task-tint); color: var(--task); }
+.data-card h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 16px; font-weight: 650; }
+.data-card h3 small { color: var(--ink-3); font-size: 12.5px; font-weight: 450; }
+.data-card p { margin-top: 4px; color: var(--ink-2); font-size: 13.5px; }
+.code-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; color: var(--ink-3); font-size: 12px; }
+.code-chips code { padding: 2px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--sunken); color: var(--ink); font-size: 11.5px; }
+.draws { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.draw { padding: 14px 16px; }
+.draw .eyebrow { margin-bottom: 6px; }
+.draw b { display: block; font-size: 24px; font-weight: 550; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.draw span { color: var(--ink-2); font-size: 13px; }
+.footnote { margin-top: 14px; color: var(--ink-3); font-size: 12px; }
+
+/* task setting */
+.tset-table { width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); border-collapse: separate; border-spacing: 0; background: var(--card); }
+.tset-table th, .tset-table td { padding: 17px 20px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.tset-table tbody tr:last-child > * { border-bottom: 0; }
+.tset-table thead th { background: var(--sunken); color: var(--ink-3); font-size: 10.5px; font-weight: 650; letter-spacing: 1.1px; line-height: 1.5; text-transform: uppercase; vertical-align: bottom; }
+.tset-name { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.tset-num { width: 150px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tset-tests { color: var(--ink-2); font-size: 14px; }
+.table-scroll { overflow-x: auto; }
+
+/* walkthrough */
+.walk { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.walk-steps { overflow: hidden; }
+.walk-steps-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--sunken); }
+.dashes { display: inline-flex; gap: 4px; }
+.dashes i { width: 14px; height: 3px; border-radius: 2px; background: var(--line-strong); }
+.dashes i.on { background: var(--accent); }
+.step-of { color: var(--ink); font-size: 12.5px; font-weight: 650; white-space: nowrap; }
+.walk-step { width: 100%; display: grid; grid-template-columns: 26px minmax(0, 1fr) 14px; gap: 12px; align-items: start; padding: 14px 16px; border: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.walk-step:first-child { border-top: 0; }
+.walk-step .n { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--ink-3); font-size: 12px; font-weight: 650; }
+.walk-step b { display: block; font-size: 15px; font-weight: 600; }
+.walk-step small { display: block; margin-top: 1px; color: var(--ink-3); font-size: 12px; }
+.walk-step p { margin-top: 8px; color: var(--ink-2); font-size: 13.5px; line-height: 1.6; }
+.walk-step svg { margin-top: 6px; color: var(--ink-3); }
+.walk-step[aria-selected="true"] { background: #fcfdff; box-shadow: inset 3px 0 0 var(--accent); }
+.walk-step[aria-selected="true"] .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+.walk-panel { min-width: 0; padding: 22px 24px; border: 1px solid var(--accent-light); border-radius: var(--radius); background: #f7f9ff; }
+.walk-panel h3 { margin-bottom: 6px; font-size: 17px; font-weight: 650; }
+.walk-panel > p { max-width: 72ch; margin-bottom: 14px; color: var(--ink-2); font-size: 13.5px; }
+.walk-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.btn:hover { background: var(--tint); }
+.btn.dark { background: var(--button); border-color: var(--button); color: #fff; }
+.btn.dark:hover { background: var(--button-hover); }
+.btn:disabled { opacity: .45; cursor: default; }
+.rec { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 20px; margin: 0; }
+.rec div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.rec dt { color: var(--ink-3); }
+.rec dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.rec .grp { grid-column: 1 / -1; padding: 12px 0 2px; border: 0; color: var(--task); font-size: 10px; font-weight: 650; letter-spacing: 1.2px; text-transform: uppercase; }
+.code { margin: 0; padding: 14px 16px; overflow-x: auto; border-radius: 10px; background: var(--code-bg); color: var(--code-ink); font-size: 12px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+.code .k { color: var(--code-key); } .code .v { color: var(--code-val); } .code .m { color: var(--code-muted); }
+.tabs { display: inline-flex; flex-wrap: wrap; gap: 3px; margin-bottom: 12px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--tint); }
+.tabs button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 5px 11px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 550; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--card); color: var(--accent); font-weight: 650; box-shadow: 0 1px 2px rgba(16, 24, 40, .08); }
+.bars { display: grid; gap: 6px; }
+.bar-row { display: grid; grid-template-columns: 210px minmax(0, 1fr) 46px; gap: 12px; align-items: center; font-size: 12.5px; }
+.bar-row .label { overflow: hidden; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; }
+.bar-row .track { position: relative; height: 10px; border-radius: 3px; background: var(--tint); }
+.bar-row .track i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; }
+.bar-row .track .base { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink-3); }
+.bar-row .val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.outcome { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 11px 14px; border-left: 3px solid var(--fail); border-radius: 8px; background: var(--fail-tint); font-size: 14px; font-weight: 650; }
+.outcome.paid { border-left-color: var(--pass); background: var(--pass-tint); }
+.swatch { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; }
+
+/* segmented control */
+.seg-field { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.seg-label { color: var(--ink-3); font-size: 11px; font-weight: 650; letter-spacing: .9px; text-transform: uppercase; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--tint); }
+.seg button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 6px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 550; white-space: nowrap; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--accent); font-weight: 650; box-shadow: 0 1px 2px rgba(16, 24, 40, .08); }
+
+/* leaderboard */
+.callout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; margin-bottom: 26px; padding: 20px 22px; border: 1px solid var(--accent-light); border-radius: var(--radius); background: #eef3ff; }
+.callout-icon { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--accent-light); border-radius: 50%; background: var(--card); color: var(--accent); }
+.callout p { color: var(--ink); font-size: 14px; line-height: 1.65; }
+.callout p + p { margin-top: 4px; color: var(--ink-2); font-size: 13px; }
+.lb-controls { display: flex; flex-wrap: wrap; gap: 14px 26px; margin-bottom: 18px; }
+.chart-card { margin-bottom: 20px; padding: 20px 24px 14px; }
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-bottom: 6px; }
+.chart-head h3 { font-size: 16px; font-weight: 650; }
+.chart-head p { margin-top: 4px; color: var(--ink-2); font-size: 12.5px; }
+.legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; max-width: 640px; color: var(--ink-2); font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.legend b { color: var(--ink); font-weight: 650; }
+.chart-scroll { overflow-x: auto; }
+.chart svg text { fill: var(--ink-2); font-family: var(--font-body); font-size: 11px; }
+.chart svg .tick { fill: var(--ink-3); }
+.chart svg .grid { stroke: #e9ebf0; stroke-width: 1; }
+.chart svg .axis { stroke: var(--line-strong); stroke-width: 1; }
+.chart-note { margin-top: 10px; color: var(--ink-3); font-size: 12px; }
+.lb-card { overflow: hidden; }
+.lb-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.lb-search { position: relative; display: inline-flex; align-items: center; }
+.lb-search svg { position: absolute; left: 10px; color: var(--ink-3); pointer-events: none; }
+.lb-search input { width: 220px; height: 34px; padding: 0 10px 0 32px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; }
+.lb-caption { padding: 9px 16px; border-bottom: 1px solid var(--line); background: var(--sunken); color: var(--ink-2); font-size: 12px; line-height: 1.6; }
+.lb-scroll { overflow-x: auto; }
+.lb-table { width: 100%; min-width: 1120px; border-spacing: 0; border-collapse: separate; font-size: 13px; }
+.lb-table th { height: 44px; padding: 0 16px; border-bottom: 1px solid var(--line-strong); background: var(--sunken); color: var(--ink-3); font-size: 11px; font-weight: 650; letter-spacing: .9px; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.lb-table th.res { padding: 0; letter-spacing: 0; text-transform: none; }
+.lb-table th.res.sel { background: var(--tint); box-shadow: inset 0 2px 0 var(--accent); }
+.sort { display: flex; align-items: center; gap: 5px; width: 100%; min-height: 44px; padding: 0 16px; border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; text-align: left; white-space: nowrap; cursor: pointer; }
+.sort:hover { background: var(--tint); color: var(--ink); }
+.sel .sort { color: var(--ink); font-weight: 650; }
+.lb-table td { padding: 11px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.lb-table tr.row { cursor: pointer; }
+.lb-table tr.row:hover td { background: #fbfcfe; }
+.lb-table td.rank { width: 52px; padding-right: 12px; padding-left: 3px; color: var(--ink-2); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; box-shadow: inset 3px 0 0 var(--cat); }
+.lb-table td.sel { background: #f7f9fd; }
+.model { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; min-width: 290px; }
+.model-name { color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.model-meta { grid-column: 1; color: var(--ink-3); font-size: 12px; }
+.badge-col { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--cat) 12%, #fff); color: var(--ink-2); font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--cat); }
+.badge.warn { background: var(--partial-tint); color: var(--partial); }
+.badge.warn::before { display: none; }
+.date { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.val { display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.val b { min-width: 2.6em; color: var(--ink-2); font-size: 14px; font-weight: 500; }
+.sel .val b { color: var(--ink); font-weight: 650; }
+.val small { color: var(--ink-3); font-size: 11px; }
+.bar { display: block; height: 3px; margin-top: 6px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.bar i { display: block; height: 100%; border-radius: 2px; background: var(--cat); opacity: .4; }
+.sel .bar i { opacity: 1; }
+.delta.up { color: var(--pass); } .delta.down { color: var(--fail); } .delta.tie { color: var(--ink-3); }
+.gap-row td { padding: 0; border-bottom: 1px solid color-mix(in srgb, var(--cat-llm) 30%, var(--line)); background: color-mix(in srgb, var(--cat-llm) 8%, #fff); }
+.gap-inner { display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 19px; color: var(--ink); font-size: 13px; font-weight: 500; box-shadow: inset 3px 0 0 var(--cat-llm); }
+.gap-inner strong { font-weight: 700; }
+.gap-mark { width: 9px; height: 9px; border-radius: 1px; background: var(--cat-llm); transform: rotate(45deg); }
+.lb-footer { display: grid; gap: 8px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+.lb-key { display: flex; flex-wrap: wrap; gap: 2px 18px; color: var(--ink-3); font-size: 12px; line-height: 1.7; }
+.lb-key b { margin-right: 5px; color: var(--ink-2); font-weight: 650; }
+.lb-after { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 28px; color: var(--ink-2); font-size: 14px; }
+.lb-after a { font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.copied { color: var(--pass); font-size: 12.5px; font-weight: 600; }
+
+/* explorer */
+.explorer { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 20px; }
+.ex-list { display: grid; grid-template-rows: auto 1fr; max-height: 660px; overflow: hidden; }
+.ex-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); background: var(--sunken); }
+.ex-filters select { padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 12.5px; }
+.ex-rows { overflow-y: auto; }
+.ex-rows button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 11px 14px; border: 0; border-bottom: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ex-rows button:hover { background: var(--sunken); }
+.ex-rows button[aria-selected="true"] { background: var(--accent-tint); box-shadow: inset 3px 0 0 var(--accent); }
+.ex-rows .id { font-family: var(--font-mono); font-size: 12.5px; }
+.ex-rows .tag { font-size: 11.5px; font-weight: 650; }
+.ex-rows .tag.d { color: var(--fail); } .ex-rows .tag.p { color: var(--pass); }
+.ex-rows .meta { grid-column: 1 / -1; color: var(--ink-3); font-size: 12px; }
+.ex-detail { display: grid; align-content: start; gap: 14px; min-width: 0; padding: 20px 22px; }
+.ex-detail h3 { font-size: 17px; font-weight: 650; }
+
+/* quality */
+.q-summary { display: grid; grid-template-columns: minmax(0, .74fr) minmax(0, 1.26fr); gap: 22px 40px; padding: 24px 28px; }
+.q-left { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; padding-right: 24px; border-right: 1px solid var(--line); }
+.q-takeaway { font-family: var(--font-display); font-size: 19px; font-weight: 600; letter-spacing: -0.2px; line-height: 1.45; }
+.q-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--ink-2); font-size: 12px; }
+.q-legend b { display: block; width: 100%; color: var(--ink-2); font-size: 12.5px; font-weight: 650; }
+.q-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.q-legend i { display: inline-block; width: 16px; height: 7px; border-radius: 4px; }
+.q-bars { display: grid; align-content: center; gap: 18px; }
+.q-bar-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 62px; gap: 16px; align-items: center; }
+.q-bar-row .name { font-size: 13.5px; font-weight: 650; }
+.q-bar-row .name small { display: block; color: var(--ink-3); font-size: 11px; font-weight: 450; }
+.q-bar { display: flex; gap: 2px; height: 8px; }
+.q-bar i { display: block; height: 100%; border-radius: 3px; }
+.q-score { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.q-score small { color: var(--ink-3); font-weight: 450; }
+.q-yes { background: var(--pass); } .q-partly { background: #d6a23a; } .q-no { background: #c8ccd4; }
+.q-table-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 30px 0 12px; color: var(--ink-2); font-size: 13px; }
+.q-table { overflow: hidden; }
+.q-cat, .q-total { width: 100%; display: grid; grid-template-columns: 18px minmax(0, 1fr) 140px 160px; gap: 12px; align-items: center; padding: 16px 18px; }
+.q-cat { border: 0; border-bottom: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.q-cat:hover { background: var(--sunken); }
+.q-cat b { font-size: 15px; font-weight: 650; }
+.q-cat b small { margin-left: 8px; color: var(--ink-3); font-size: 12px; font-weight: 450; }
+.q-cat svg { color: var(--ink-3); transition: transform .15s; }
+.q-cat[aria-expanded="true"] svg { transform: rotate(90deg); }
+.q-frac { text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
+.q-meter { height: 4px; overflow: hidden; border-radius: 2px; background: var(--tint); }
+.q-meter i { display: block; height: 100%; background: var(--pass); }
+.q-items { margin: 0; padding: 4px 18px 10px 48px; border-bottom: 1px solid var(--line); background: #fcfcfe; list-style: none; }
+.q-items li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: 13.5px; }
+.q-items li:last-child { border-bottom: 0; }
+.q-total { background: var(--sunken); font-weight: 650; }
+.mark { display: grid; place-items: center; width: 18px; height: 18px; font-size: 13px; font-weight: 700; }
+.mark.yes { color: var(--pass); } .mark.no { color: var(--fail); } .mark.partly { color: var(--partial); }
+.q-key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px; color: var(--ink-2); font-size: 12.5px; }
+.q-key span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* deep-dive cards */
+.dd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.dd-card { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px 24px; color: var(--ink); transition: border-color .2s, transform .2s; }
+.dd-card:hover { color: var(--ink); border-color: var(--line-strong); transform: translateY(-2px); }
+.dd-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.dd-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; background: var(--accent-tint); color: var(--accent); }
+.dd-num { color: var(--ink-2); font-size: 11.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.dd-card h3 { font-size: 17px; font-weight: 650; }
+.dd-card p { color: var(--ink-2); font-size: 13.5px; line-height: 1.65; }
+
+/* citation */
+.bibtex { max-width: 880px; overflow: hidden; border-radius: var(--radius-sm); }
+.bibtex-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.bibtex pre { margin: 0; padding: 14px; color: var(--ink-2); font-size: 11.5px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.copy-btn { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; }
+
+/* drawer */
+dialog.drawer { width: min(480px, 100%); height: 100%; max-height: 100%; margin: 0 0 0 auto; padding: 0; border: 0; border-left: 1px solid var(--line); background: var(--card); color: var(--ink); }
+dialog.drawer::backdrop { background: rgba(18, 19, 23, .3); }
+.drawer-inner { display: grid; gap: 18px; padding: calc(env(safe-area-inset-top, 0px) + 22px) max(24px, env(safe-area-inset-right, 0px)) 32px 24px; }
+.drawer-top { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.drawer h3 { margin-bottom: 6px; font-size: 20px; font-weight: 650; }
+.close { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font-size: 18px; cursor: pointer; }
+.kv { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 14px; margin: 0; font-size: 13.5px; }
+.kv dt { color: var(--ink-3); }
+.kv dd { margin: 0; font-variant-numeric: tabular-nums; word-break: break-word; }
+.tooltip { position: fixed; z-index: 45; max-width: 280px; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--ink); font-size: 12.5px; box-shadow: 0 8px 24px rgba(18, 19, 23, .12); pointer-events: none; }
+.tooltip b { display: block; margin-bottom: 2px; }
+
+/* footer */
+.site-footer { background: var(--footer); color: var(--footer-ink); }
+.footer-main { display: flex; flex-wrap: wrap; align-items: center; gap: 24px 60px; padding-top: 40px; padding-bottom: 38px; }
+.footer-main .wordmark { color: #fff; font-size: 26px; }
+.footer-main p { max-width: 320px; color: var(--footer-ink-2); font-size: 11px; line-height: 1.8; }
+.footer-contact { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; padding: 9px 16px; border: 1px solid var(--footer-line); border-radius: 999px; color: #fff; font-size: 12.5px; font-weight: 550; text-decoration: none; }
+.footer-contact:hover { border-color: var(--footer-ink-2); }
+.footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding-top: 17px; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--footer-line); color: var(--footer-ink-2); font-size: 10px; }
+.footer-bottom a { color: var(--footer-ink-2); }
+
+/* deep-dive page */
+.dd-hero { padding-top: 64px; padding-bottom: 36px; }
+.dd-hero h1 { font-size: clamp(32px, 3.6vw, 46px); font-weight: 450; letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 30px; }
+.dd-body p, .dd-body li { max-width: 820px; color: var(--ink-2); font-size: 15px; line-height: 1.75; }
+.dd-body p + p { margin-top: 10px; }
+.dd-body ul { display: grid; gap: 6px; margin: 14px 0 0; padding-left: 20px; }
+.dd-body .card { margin-top: 18px; }
+.recipe-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+.recipe-table th, .recipe-table td { padding: 13px 16px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.recipe-table thead th { background: var(--sunken); color: var(--ink-3); font-size: 10.5px; font-weight: 650; letter-spacing: 1.1px; text-transform: uppercase; }
+.recipe-table tbody tr:last-child td { border-bottom: 0; }
+.recipe-table td { color: var(--ink-2); }
+.recipe-table td:first-child { color: var(--ink); font-weight: 650; white-space: nowrap; }
+
+@media (max-width: 1080px) {
+  .ov-flow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+  .ov-arrow { display: none; }
+  .walk, .explorer, .q-summary { grid-template-columns: 1fr; }
+  .q-left { padding-right: 0; padding-bottom: 18px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .dd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nav-links { gap: 18px; }
+}
+@media (max-width: 640px) {
+  .container, .nav-wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .site-header { height: 64px; }
+  .wordmark { font-size: 20px; }
+  .hero { padding-top: 44px; }
+  .ov-flow, .dd-grid, .draws { grid-template-columns: 1fr; }
+  .rec { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 120px minmax(0, 1fr) 40px; }
+  .section { padding-top: 44px; padding-bottom: 44px; }
+  .q-cat, .q-total { grid-template-columns: 18px minmax(0, 1fr) 70px; }
+  .q-meter-cell { display: none; }
+  .q-bar-row { grid-template-columns: 100px minmax(0, 1fr) 54px; }
+  .kv { grid-template-columns: 1fr; gap: 2px; }
+  .kv dd { margin-bottom: 8px; }
+}
+@media (max-width: 640px) { .footer-contact { margin-left: 0; } }
+
+</style>
+
+<a class="skip" href="#leaderboard">Skip to leaderboard</a>
+<header class="site-header">
+  <div class="nav-wrap">
+    <a class="wordmark" href="#top">UnderwriteBench</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#data">Data</a>
+      <a href="#how">How it works</a>
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="#explorer">Result explorer</a>
+      <a href="#quality">Benchmark quality</a>
+      <a class="out" href="deep-dive.html">Deep dive <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="container">
+      <h1 class="hero-title">UnderwriteBench: A Credit Risk Scoring Benchmark for Language Models, Decision Encoders, Tabular Foundation Models and Beyond</h1>
+      <p class="hero-authors"><strong>Javier Mancilla Montero</strong></p>
+      <p class="hero-meta"><span>SquareOne Labs (current affiliation)</span><span>Personal project</span><a class="hero-contact" href="https://www.linkedin.com/in/mancillamontero/" target="_blank" rel="noopener me"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.6 5.9h-2.2V14h2.2V5.9zM2.5 2a1.3 1.3 0 100 2.6 1.3 1.3 0 000-2.6zM14.6 9.4c0-2.2-1.2-3.7-3.2-3.7-1.1 0-1.8.6-2.1 1.1V5.9H7.2V14h2.2V9.8c0-1.1.2-2.1 1.5-2.1s1.4 1.2 1.4 2.2V14h2.3V9.4z"/></svg>Contact me on LinkedIn</a></p>
+
+      <div class="hero-links">
+        <div class="hero-links-group">
+          <a class="pill" href="#leaderboard"><span class="lbl"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h1M6 4h7.5M2.5 8h1M6 8h7.5M2.5 12h1M6 12h7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Leaderboard</span><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M3.5 8L7 11.5 10.5 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="pill" href="#explorer"><span class="lbl"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.4 5.6l-1.5 3.3-3.3 1.5 1.5-3.3z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>Result explorer</span><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M3.5 8L7 11.5 10.5 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="pill" href="https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients" target="_blank" rel="noopener"><span class="lbl"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5.5" ry="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 4v8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V4M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Dataset</span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="pill" href="deep-dive.html"><span class="lbl"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h4a2 2 0 012 2v8a1.5 1.5 0 00-1.5-1.5H2zM14 3.5h-4a2 2 0 00-2 2v8a1.5 1.5 0 011.5-1.5H14z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Deep dive</span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        </div>
+        <div class="hero-links-group">
+          <a class="pill ghost" href="#cite"><span class="lbl"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 9.5c0-3 1.2-4.6 3.4-5.3M3 9.5h2.8v3.3H3zM9 9.5c0-3 1.2-4.6 3.4-5.3M9 9.5h2.8v3.3H9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>BibTeX</span><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M3.5 8L7 11.5 10.5 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        </div>
+      </div>
+      <p class="hero-licenses"><span class="lic-label"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M4 14h8M2.5 5.5h11M4.5 5.5L2.5 10a2 2 0 004 0zM11.5 5.5l-2 4.5a2 2 0 004 0z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>License</span><span>Data: <strong>CC BY 4.0</strong> (UCI)</span><span>Model weights: <strong>their own licences</strong>, listed per row</span></p>
+      <p class="hero-release"><span>Showing release <strong>v0.1</strong>, task setting S1.</span> <span id="latest-eval">Latest evaluation</span></p>
+
+      <div class="ov" aria-label="Overview">
+        <div class="ov-flow">
+          <div class="ov-node" data-role="task">
+            <div class="ov-head"><span class="ov-icon"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.8h5.5L12.5 5v9.2H4z M9.3 1.8V5h3.2M6 8h4.5M6 10.5h4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span><h2 class="ov-title">Applicant record</h2></div>
+            <div class="ov-part">23 fields per client<small>limit, demographics, six months of repayment, bills and payments</small></div>
+            <div class="ov-part dashed">Label<small>default on next month's payment</small></div>
+            <p class="ov-stat"><b>4,500</b>test clients</p>
+            <div class="ov-tiles"><div class="ov-tile">Train<span>2,000</span></div><div class="ov-tile">Val<span>1,000</span></div><div class="ov-tile">Test<span>4,500</span></div></div>
+            <a class="ov-link" href="#task">Task setting <svg width="10" height="10" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M3.5 8L7 11.5 10.5 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+          <div class="ov-arrow"><span>23 fields</span><svg width="58" height="10" viewBox="0 0 58 10" aria-hidden="true"><path d="M1 5h54M50 1.5L55.5 5 50 8.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="ov-node" data-role="service">
+            <div class="ov-head"><span class="ov-icon"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2L2 5l6 3 6-3zM2 8l6 3 6-3M2 11l6 3 6-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span><h2 class="ov-title">Representation</h2></div>
+            <div class="ov-frame"><span class="ov-frame-label">Fitted on training rows only</span>
+              <div class="ov-part">Raw fields<small>23 numbers as stored</small></div>
+              <div class="ov-part">Semantic profile<small>readable names, bands, 32 training quantiles</small></div>
+            </div>
+            <p class="ov-note">Numbers for PFNs, boosters, quantum and spiking models; text for encoders and language models.</p>
+            <a class="ov-link" href="#how">How it works <svg width="10" height="10" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M3.5 8L7 11.5 10.5 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+          <div class="ov-arrow"><span>numbers or text</span><svg width="58" height="10" viewBox="0 0 58 10" aria-hidden="true"><path d="M1 5h54M50 1.5L55.5 5 50 8.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="ov-node" data-role="agent">
+            <div class="ov-head"><span class="ov-icon"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.5 1.5v2.5M9.5 1.5v2.5M6.5 12v2.5M9.5 12v2.5M1.5 6.5H4M1.5 9.5H4M12 6.5h2.5M12 9.5h2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span><h2 class="ov-title">Model under evaluation</h2></div>
+            <p class="ov-sub">one model, one recipe, three seeds</p>
+            <div class="ov-frame"><span class="ov-frame-label">Same 2,000 training clients</span><div class="ov-model">model</div></div>
+            <ul class="ov-chips"><li>PFNs</li><li>Gradient boosting</li><li>Decision encoders</li><li>Generative LLMs</li><li>Quantum ML</li><li>Neuromorphic</li></ul>
+            <a class="ov-link" href="#leaderboard">Leaderboard <svg width="10" height="10" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M3.5 8L7 11.5 10.5 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+          <div class="ov-arrow"><span>P(default) per client</span><svg width="58" height="10" viewBox="0 0 58 10" aria-hidden="true"><path d="M1 5h54M50 1.5L55.5 5 50 8.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="ov-node" data-role="verify">
+            <div class="ov-head"><span class="ov-icon"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4l1.3 1.3L5.6 3M2 9.5l1.3 1.3 2.3-2.3M8 4.5h6M8 10h6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h2 class="ov-title">Scorer</h2></div>
+            <div class="ov-group"><span class="ov-group-label">Ranking</span><span class="ov-check"><i>✓</i>ROC-AUC (headline)</span><span class="ov-check"><i>✓</i>PR-AUC and KS</span></div>
+            <div class="ov-group"><span class="ov-group-label">Calibration</span><span class="ov-check"><i>✓</i>Brier and ECE</span></div>
+            <p class="ov-note">Mean of three seeds, paired bootstrap 95% intervals on the same test rows.</p>
+            <a class="ov-link" href="#quality">Benchmark quality <svg width="10" height="10" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M3.5 8L7 11.5 10.5 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <p class="ov-caption">UnderwriteBench ranks credit card clients by their risk of missing next month's payment. Every model learns from the same 2,000 clients and is scored on the same 4,500 it has never seen. <a href="#how">Follow one applicant step by step <svg width="10" height="10" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M3.5 8L7 11.5 10.5 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+    </div>
+  </section>
+
+  <section class="section" id="data">
+    <div class="container">
+      <div class="section-heading">
+        <h2 class="section-title"><span class="n">1</span>Data</h2>
+        <p class="lede">One public dataset of 30,000 card clients. Frozen splits are checked by hash before every build, and every model draws its training and test rows from the same fixed draw.</p>
+      </div>
+      <div class="card data-card">
+        <span class="data-icon"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5.5" ry="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 4v8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V4M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span>
+        <div>
+          <h3>Default of Credit Card Clients <small>UCI Machine Learning Repository, I-Cheng Yeh, CC BY 4.0</small></h3>
+          <p>Clients of a Taiwanese card issuer: 23 fields each and a label for default on the next month's payment, with a 22% default rate.</p>
+          <div class="code-chips"><span>Fields</span><code>LIMIT_BAL</code><code>SEX</code><code>EDUCATION</code><code>MARRIAGE</code><code>AGE</code><code>PAY_0…PAY_6</code><code>BILL_AMT1…6</code><code>PAY_AMT1…6</code></div>
+        </div>
+      </div>
+      <div class="draws">
+        <div class="card draw"><span class="eyebrow">Training</span><b>2,000</b><span>clients, 442 defaults. Every model learns from these.</span></div>
+        <div class="card draw"><span class="eyebrow">Validation</span><b>1,000</b><span>clients, 221 defaults. Used only for model choices.</span></div>
+        <div class="card draw"><span class="eyebrow">Test</span><b>4,500</b><span>clients, 995 defaults. Every reported number.</span></div>
+      </div>
+      <p class="footnote">The source has no application dates, so the test is a random split rather than an out-of-time one.</p>
+    </div>
+  </section>
+
+  <section class="section" id="task">
+    <div class="container">
+      <div class="section-heading">
+        <h2 class="section-title"><span class="n">2</span>Task setting</h2>
+        <p class="lede">Each model returns one probability of default per client.</p>
+      </div>
+      <div class="table-scroll">
+        <table class="tset-table">
+          <thead><tr><th scope="col">Task setting</th><th scope="col" class="tset-num">Training clients</th><th scope="col" class="tset-num">Test clients</th><th scope="col">What it tests</th></tr></thead>
+          <tbody><tr><th scope="row" class="tset-name">Score</th><td class="tset-num">2,000</td><td class="tset-num">4,500</td><td class="tset-tests">Rank clients by default risk, and give probabilities that match observed default rates.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="container">
+      <div class="section-heading">
+        <h2 class="section-title"><span class="n">3</span>How it works</h2>
+        <p class="lede">Follow one real client from the test set: the record, how each kind of model reads it, what each model answers, and what happened next month.</p>
+      </div>
+      <div class="walk">
+        <div class="card walk-steps">
+          <div class="walk-steps-head"><span class="eyebrow">One applicant, step by step</span><span class="step-of"><span class="dashes" id="dashes"></span> <span id="step-of">Step 1 of 5</span></span></div>
+          <div id="steps" role="tablist" aria-label="Steps"></div>
+        </div>
+        <div class="walk-panel" id="step-panel" role="tabpanel" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="leaderboard">
+    <div class="container">
+      <div class="section-heading">
+        <h2 class="section-title"><span class="n">4</span>Leaderboard</h2>
+        <p class="lede">ROC-AUC on the 4,500 test clients: the chance that a client who defaulted is ranked riskier than one who paid. Every number is a mean over three training seeds.</p>
+      </div>
+      <div class="callout">
+        <span class="callout-icon"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v4M8 4.9v.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+        <div><p>Every entry was trained and scored by the maintainer under one protocol, on one machine, with the same rows. Models that train from scratch use their own recipe with every choice made on validation; pretrained encoders and language models train for one epoch.</p>
+        <p>Select a row for its run details: recipe, learning-rate choice, per-seed scores and notes.</p></div>
+      </div>
+      <div class="lb-controls">
+        <div class="seg-field"><span class="seg-label">Category</span><div class="seg" id="cat-seg" role="group" aria-label="Category"></div></div>
+      </div>
+      <div class="card chart-card chart">
+        <div class="chart-head">
+          <div><h3>ROC-AUC by model</h3><p>Error bars show 95% bootstrap intervals over the test clients. The axis starts at 0.50, chance level.</p></div>
+          <div class="legend" id="bar-legend"></div>
+        </div>
+        <div class="chart-scroll" id="bar-chart"></div>
+      </div>
+      <div class="card lb-card">
+        <div class="lb-toolbar">
+          <div class="seg-field"><span class="seg-label">Show</span><div class="seg" id="lic-seg" role="group" aria-label="Licence"><button type="button" data-lic="all" aria-pressed="true">All models</button><button type="button" data-lic="open" aria-pressed="false">Commercial-use licence</button><button type="button" data-lic="nc" aria-pressed="false">Non-commercial or private</button></div></div>
+          <label class="lb-search" for="lb-search"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.6 10.6L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input id="lb-search" type="search" placeholder="Search models"></label>
+        </div>
+        <div class="lb-caption" id="lb-caption">ROC-AUC (headline), PR-AUC, KS, Brier and ECE on the 4,500 test clients, mean of three training seeds. Ranked by ROC-AUC.</div>
+        <div class="lb-scroll"><table class="lb-table" id="lb-table"><thead id="lb-head"></thead><tbody id="lb-body"></tbody></table></div>
+        <div class="lb-footer">
+          <div class="lb-key"><div><b>ROC-AUC</b>chance that a defaulter ranks riskier than a payer</div><div><b>PR-AUC</b>average precision for defaults</div><div><b>KS</b>largest gap between the two score distributions</div><div><b>Brier</b>squared error of the probability</div><div><b>ECE</b>calibration error, 10 bins</div><div><b>vs XGBoost</b>paired difference in ROC-AUC points</div></div>
+          <p class="lb-key" id="lb-count"></p>
+        </div>
+      </div>
+      <div class="lb-after"><p>Explore every model's score on individual test clients in the <a href="#explorer">Result explorer</a>.</p><span><button class="btn" type="button" id="copy-csv"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 10.5V3.5A1 1 0 014 2.5h6.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Copy results (CSV)</button> <span class="copied" id="csv-copied" hidden>Copied</span></span></div>
+    </div>
+  </section>
+
+  <section class="section" id="explorer">
+    <div class="container">
+      <div class="section-heading">
+        <h2 class="section-title"><span class="n">5</span>Result explorer</h2>
+        <p class="lede">240 test clients with their true outcome and every model's probability of default, keeping the test set's 22% default rate. Sort by disagreement to find the clients the models split on.</p>
+      </div>
+      <div class="explorer">
+        <div class="card ex-list">
+          <div class="ex-filters">
+            <label class="vh" for="ex-outcome">Outcome</label>
+            <select id="ex-outcome"><option value="all">All outcomes</option><option value="1">Defaulted</option><option value="0">Paid</option></select>
+            <label class="vh" for="ex-sort">Sort</label>
+            <select id="ex-sort"><option value="disagree">Most disagreement</option><option value="risk">Highest mean risk</option><option value="safe">Lowest mean risk</option></select>
+          </div>
+          <div class="ex-rows" id="ex-rows" role="listbox" aria-label="Clients"><p class="muted" style="padding:14px">Loading clients…</p></div>
+        </div>
+        <div class="card ex-detail" id="ex-detail"><p class="muted">Select a client to see the profile and every model's score.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="quality">
+    <div class="container">
+      <div class="section-heading">
+        <h2 class="section-title"><span class="n">6</span>Benchmark quality</h2>
+        <p class="lede">A checklist of properties a reader can verify in the result files, grouped into data validity, protocol and reporting. Items not yet met are listed as plainly as those that are.</p>
+      </div>
+      <div class="card q-summary" id="q-summary"></div>
+      <div class="q-table-head"><span>Items met, by checklist category.</span><button class="btn" type="button" id="q-expand">Show all items</button></div>
+      <div class="card q-table" id="q-table"></div>
+      <div class="q-key"><span><span class="mark yes">✓</span>Met</span><span><span class="mark partly">~</span>Partly met</span><span><span class="mark no">✕</span>Not yet</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="deep">
+    <div class="container">
+      <div class="section-heading"><h2 class="section-title"><span class="n">7</span>Deep dive</h2></div>
+      <div class="dd-grid">
+        <a class="card dd-card" href="deep-dive.html#data"><div class="dd-top"><span class="dd-icon"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5.5" ry="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 4v8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="dd-num">01</span></div><h3>Data and splits</h3><p>The source table, the frozen splits and the one draw of training, validation and test clients.</p></a>
+        <a class="card dd-card" href="deep-dive.html#profile"><div class="dd-top"><span class="dd-icon"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M3 8h7M3 12h9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span><span class="dd-num">02</span></div><h3>The semantic profile</h3><p>How a record is written for encoders and language models: names, groups, bands and training quantiles.</p></a>
+        <a class="card dd-card" href="deep-dive.html#lineup"><div class="dd-top"><span class="dd-icon"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h1M6 4h7.5M2.5 8h1M6 8h7.5M2.5 12h1M6 12h7.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span><span class="dd-num">03</span></div><h3>Line-up</h3><p>Which models are on the board, the rule that picked them, and which were left out and why.</p></a>
+        <a class="card dd-card" href="deep-dive.html#recipes"><div class="dd-top"><span class="dd-icon"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4L5 11M11 5l1.4-1.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span><span class="dd-num">04</span></div><h3>Training recipes</h3><p>One epoch for pretrained models, own recipes for models trained from scratch, three seeds for all.</p></a>
+        <a class="card dd-card" href="deep-dive.html#scoring"><div class="dd-top"><span class="dd-icon"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13V8M6.5 13V4M10 13V7M13.5 13V3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span class="dd-num">05</span></div><h3>Scoring</h3><p>What ROC-AUC, PR-AUC, KS, Brier and ECE mean here, and how the intervals are computed.</p></a>
+        <a class="card dd-card" href="deep-dive.html#releases"><div class="dd-top"><span class="dd-icon"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="1.8" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="12" r="1.8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 5.8v2.7a3 3 0 003 3h3.2M12 10.2V7.5a3 3 0 00-3-3H5.8" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="dd-num">06</span></div><h3>Releases</h3><p>What release v0.1 covers, and what comes next.</p></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="cite">
+    <div class="container">
+      <div class="section-heading" style="margin-bottom:18px"><h2 class="section-title">Citation</h2></div>
+      <div class="card bibtex">
+        <div class="bibtex-head"><span class="eyebrow">BibTeX</span><span><span class="copied" id="bib-copied" hidden>Copied</span> <button class="copy-btn" type="button" id="copy-bib"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 10.5V3.5A1 1 0 014 2.5h6.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Copy</button></span></div>
+        <pre id="bibtex">@misc{mancilla2026underwritebench,
+  title        = {{UnderwriteBench}: A Credit Risk Scoring Benchmark for Language Models,
+                  Decision Encoders, Tabular Foundation Models and Beyond},
+  author       = {Mancilla Montero, Javier},
+  year         = {2026},
+  howpublished = {Project page},
+  note         = {Personal project. Author affiliation: SquareOne Labs. Release v0.1}
+}
+
+@misc{yeh2009default,
+  title        = {Default of Credit Card Clients},
+  author       = {Yeh, I-Cheng},
+  year         = {2009},
+  howpublished = {UCI Machine Learning Repository},
+  doi          = {10.24432/C55S3H}
+}</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-main">
+    <span class="wordmark">UnderwriteBench</span>
+    <p>A benchmark and leaderboard for credit risk scoring across six families of models. A personal project by Javier Mancilla Montero, currently at SquareOne Labs; it is not a SquareOne Labs product.</p>
+    <a class="footer-contact" href="https://www.linkedin.com/in/mancillamontero/" target="_blank" rel="noopener me"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.6 5.9h-2.2V14h2.2V5.9zM2.5 2a1.3 1.3 0 100 2.6 1.3 1.3 0 000-2.6zM14.6 9.4c0-2.2-1.2-3.7-3.2-3.7-1.1 0-1.8.6-2.1 1.1V5.9H7.2V14h2.2V9.8c0-1.1.2-2.1 1.5-2.1s1.4 1.2 1.4 2.2V14h2.3V9.4z"/></svg>Contact me on LinkedIn</a>
+  </div>
+  <div class="container footer-bottom"><span>UnderwriteBench</span><span>v0.1: 4,500 test clients, task setting S1</span><a href="#top">Back to top ↑</a></div>
+</footer>
+
+<dialog class="drawer" id="drawer" aria-labelledby="drawer-title"><div class="drawer-inner" id="drawer-inner"></div></dialog>
+<div class="tooltip" id="tooltip" hidden></div>
+
+<script type="application/json" id="bench-data">{"bench":{"name":"UnderwriteBench","release":"v0.1","setting":"S1 Score","title":"A reproducible benchmark for credit risk scoring with language models, decision encoders and tabular foundation models","author":"Javier Mancilla Montero","affiliation":"SquareOne Labs"},"built":"2026-12-01 20:59","latest_eval":"2026-12-01","models":[{"key":"tabpfn3","name":"TabPFN-3","family":"TabPFN","category":"pfn","params":"","licence":"TabPFN-3 License v1.0","commercial":false,"source":"Prior-Labs/tabpfn_3","batch":0,"note":null,"dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7714181941567083,"pr_auc":0.517924983438164,"ks":0.4248226391109136,"brier":0.13919998883622495,"ece":0.031115362503407417,"seed_auc":[0.7719510534125692,0.7709130531401659,0.7713904759173901],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7539961936029814,0.788855368653352],"delta_xgb":0.01565239416292097,"delta_ci":[0.009275887788937509,0.021942700698369455]},{"key":"xgboost","name":"XGBoost (Optuna)","family":"XGBoost","category":"gbm","params":"","licence":"Apache-2.0","commercial":true,"source":"xgboost 3.x, 100 Optuna trials","batch":0,"note":null,"dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7557657999937873,"pr_auc":0.5000582679352346,"ks":0.40142557772218196,"brier":0.14737000916202736,"ece":0.05977950599407408,"seed_auc":[0.7575175449286373,0.7552967404784263,0.7544831145742981],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7377793872859755,0.7746095164382552]},{"key":"lightgbm","name":"LightGBM (Optuna)","family":"LightGBM","category":"gbm","params":"","licence":"MIT","commercial":true,"source":"lightgbm 4.7, 100 Optuna trials","batch":0,"note":null,"dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7615108352031198,"pr_auc":0.5197880880414344,"ks":0.4125138292508668,"brier":0.1439031095954767,"ece":0.05366580059637085,"seed_auc":[0.7619646018967878,0.7623465401185672,0.7602213635940043],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7433927968293487,0.7798082775488725],"delta_xgb":0.00574503520933245,"delta_ci":[0.001973602091275434,0.009433527281092485]},{"key":"catboost","name":"CatBoost (Optuna)","family":"CatBoost","category":"gbm","params":"","licence":"Apache-2.0","commercial":true,"source":"catboost 1.2.10, 100 Optuna trials","batch":0,"note":null,"dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7606875079152301,"pr_auc":0.5155747220363606,"ks":0.4068808139604346,"brier":0.14014936418302212,"ece":0.01684122642609095,"seed_auc":[0.7605387852242669,0.7603830851834064,0.7611406533380167],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7437051334662729,0.7784782584619435],"delta_xgb":0.004921707921442753,"delta_ci":[-0.0019186518077414754,0.012030036256295165]},{"key":"thinpfn","name":"ThinPFN v1.1","family":"ThinPFN","category":"pfn","params":"25.6M","licence":"CC BY-NC 4.0","commercial":false,"source":"github.com/maximer-v/thinpfn","batch":0,"note":null,"dev":false,"params_n":25600000.0,"private":false,"zeroshot":null,"roc_auc":0.7523357156682127,"pr_auc":0.4996180433844408,"ks":0.39272109477487294,"brier":0.1417648509740714,"ece":0.019479251889629633,"seed_auc":[0.7526972953211134,0.7547090660148101,0.7496007856687145],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7345466742968634,0.7696684485087549],"delta_xgb":-0.0034300843255746782,"delta_ci":[-0.011246911517306895,0.004792560300082261]},{"key":"kumo-tabular","name":"Kumo-Tabular Large","family":"Kumo-Tabular (NVIDIA)","category":"pfn","params":"213.7M","licence":"OpenMDW 1.1","commercial":true,"source":"nvidia/Kumo-Tabular","batch":0,"note":"Library defaults: size large, 8 estimators. Weights under OpenMDW 1.1.","dev":false,"params_n":213700000.0,"private":false,"zeroshot":null,"roc_auc":0.7757402323075194,"pr_auc":0.527396183899489,"ks":0.42195905824892416,"brier":0.137681794410393,"ece":0.020245702657572657,"seed_auc":[0.7751350188890243,0.7759350246238323,0.7761506534097019],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7592404737830085,0.7932016716667901],"delta_xgb":0.019974432313732082,"delta_ci":[0.013478611872284451,0.026637723974015926]},{"key":"thinpfn-r7","name":"ThinPFN v1.2 extended","family":"ThinPFN","category":"pfn","params":"25.6M","licence":"CC BY-NC 4.0","commercial":false,"source":"ThinPFN v1.2 extended checkpoint","batch":0,"note":"ThinPFN v1.2 extended: the v1.1 weights plus 3,000 steps of continued training on larger tables (512 to 4,096 rows). Same 25.6M parameters. Weights not yet in the public package. ThinPFN development tracked a validation split of this dataset when comparing checkpoints; no rows of it were used for training.","dev":false,"params_n":25600000.0,"private":false,"zeroshot":null,"roc_auc":0.7633457348559248,"pr_auc":0.5101182304230069,"ks":0.4022294066624133,"brier":0.1401239442028371,"ece":0.015829073846814822,"seed_auc":[0.7624758600420076,0.7660404734084114,0.7615208711173557],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7462606954263837,0.7804934905756686],"delta_xgb":0.007579934862137483,"delta_ci":[0.0004362424979553359,0.01488620121166057]},{"key":"laya","name":"Laya","family":"Laya","category":"encoder","params":"421M","licence":"Apache-2.0","commercial":true,"source":"convaiinnovations/laya","batch":1,"note":"Its best rate (1e-5) sat at the lower edge of the grid, so one lower rate (4e-6) was added; it scored lower on validation (0.750 vs 0.754) and 1e-5 stands.","dev":false,"params_n":421000000.0,"private":false,"zeroshot":0.6264244188130381,"best_lr":1e-05,"grid":{"4e-06":0.749789438832707,"1e-05":0.7542504312873565,"2.5e-05":0.6886657101865136,"6.25e-05":0.5989027584965062},"roc_auc":0.7490555965753637,"pr_auc":0.4885810750528948,"ks":0.39234355323933023,"brier":0.14636769745925926,"ece":0.038688325925925936,"seed_auc":[0.7520247456971018,0.7355378891604958,0.7596041548684935],"status":"done","eval_date":"2026-12-01","minutes":31.9,"ci":[0.7313460522451346,0.7676693771972127],"delta_xgb":-0.006710203418423655,"delta_ci":[-0.013427628128842406,0.0004104574623924563]},{"key":"laya-multilingual","name":"Laya multilingual","family":"Laya","category":"encoder","params":"322M","licence":"Apache-2.0","commercial":true,"source":"convaiinnovations/laya-multilingual","batch":1,"note":"Best learning rate is the highest in its grid; a higher rate might score higher.","dev":false,"params_n":322000000.0,"private":false,"zeroshot":0.5271216281120295,"best_lr":6.25e-05,"grid":{"1e-05":0.7073257860466198,"2.5e-05":0.6897925754680266,"6.25e-05":0.728582298921346},"roc_auc":0.7253381027820988,"pr_auc":0.4615396290873654,"ks":0.36512710963280504,"brier":0.15352132695111112,"ece":0.048069407407407394,"seed_auc":[0.7245406777109513,0.7304300389250101,0.7210435917103348],"status":"done","eval_date":"2026-12-01","minutes":17.5,"ci":[0.7073283155148147,0.744483570965196],"delta_xgb":-0.030427697211688587,"delta_ci":[-0.03873963642265847,-0.021553552881270668]},{"key":"modernbert-base","name":"ModernBERT base","family":"ModernBERT","category":"encoder","params":"150M","licence":"Apache-2.0","commercial":true,"source":"answerdotai/ModernBERT-base","batch":1,"note":null,"dev":false,"params_n":150000000.0,"private":false,"zeroshot":null,"best_lr":9e-05,"grid":{"1e-05":0.7262385353074774,"3e-05":0.7376814456403673,"9e-05":0.7468299653227539},"roc_auc":0.752725634831313,"pr_auc":0.5068114037732557,"ks":0.4066624133506333,"brier":0.14430308084490587,"ece":0.04608472986518519,"seed_auc":[0.7428150739431825,0.7583619954264906,0.7569998351242662],"status":"done","eval_date":"2026-12-01","minutes":7.2,"ci":[0.7348934242047717,0.7722807474635444],"delta_xgb":-0.0030401651624742954,"delta_ci":[-0.010759028196675175,0.004950514032264825]},{"key":"modernbert-large","name":"ModernBERT large","family":"ModernBERT","category":"encoder","params":"396M","licence":"Apache-2.0","commercial":true,"source":"answerdotai/ModernBERT-large","batch":1,"note":null,"dev":false,"params_n":396000000.0,"private":false,"zeroshot":null,"best_lr":3e-05,"grid":{"1e-05":0.745133858816559,"3e-05":0.7553453493572801,"9e-05":0.6417904379091421},"roc_auc":0.7524593963636538,"pr_auc":0.5061841214684538,"ks":0.4020516276102338,"brier":0.14546793655139037,"ece":0.041652885105925935,"seed_auc":[0.7426013089699568,0.758535473372569,0.7562414067484355],"status":"done","eval_date":"2026-12-01","minutes":12.1,"ci":[0.733847334613428,0.7725280291811555],"delta_xgb":-0.0033064036301335697,"delta_ci":[-0.00948381616949046,0.0038109494149298566]},{"key":"ettin-400m","name":"Ettin encoder 400M","family":"Ettin","category":"encoder","params":"400M","licence":"MIT","commercial":true,"source":"jhu-clsp/ettin-encoder-400m","batch":1,"note":"All three learning rates scored within 0.005 on validation.","dev":false,"params_n":400000000.0,"private":false,"zeroshot":null,"best_lr":1e-05,"grid":{"1e-05":0.7565070661423451,"3e-05":0.7526821136275188,"9e-05":0.7550781544967152},"roc_auc":0.7499732614570714,"pr_auc":0.49206417671114505,"ks":0.40308628257789186,"brier":0.14573315424167302,"ece":0.041509124837777765,"seed_auc":[0.7470416275385487,0.7573617015175735,0.7455164553150919],"status":"done","eval_date":"2026-12-01","minutes":14.4,"ci":[0.7317843529380751,0.7688879489205872],"delta_xgb":-0.005792538536715908,"delta_ci":[-0.012865138078864113,0.0014335154514105418]},{"key":"ettin-1b","name":"Ettin encoder 1B","family":"Ettin","category":"encoder","params":"1B","licence":"MIT","commercial":true,"source":"jhu-clsp/ettin-encoder-1b","batch":1,"note":"Best learning rate is the lowest in its grid.","dev":false,"params_n":1000000000.0,"private":false,"zeroshot":null,"best_lr":1e-05,"grid":{"1e-05":0.7652896450374362,"3e-05":0.7590396087337867,"9e-05":0.7555864055901812},"roc_auc":0.7568736215552322,"pr_auc":0.5072189642055084,"ks":0.4095355522261808,"brier":0.14270097678507634,"ece":0.039859267993333336,"seed_auc":[0.7579331751482089,0.7612259586090223,0.7514617309084654],"status":"done","eval_date":"2026-12-01","minutes":28.4,"ci":[0.7382161654678493,0.775793360933135],"delta_xgb":0.001107821561444844,"delta_ci":[-0.005615010165344811,0.008682078801487754]},{"key":"deberta-v3-base","name":"DeBERTa-v3 base","family":"DeBERTa-v3","category":"encoder","params":"184M","licence":"MIT","commercial":true,"source":"microsoft/deberta-v3-base","batch":1,"note":"Did not learn beyond the base rate at the two higher learning rates in one epoch (validation ROC-AUC 0.53 and 0.50). Weights load correctly; the model needs more steps than this protocol allows.","dev":false,"params_n":184000000.0,"private":false,"zeroshot":null,"best_lr":1e-05,"grid":{"1e-05":0.649379352807579,"3e-05":0.5280961204467963,"9e-05":0.49926230984148373},"roc_auc":0.6660786098825081,"pr_auc":0.3917991550705318,"ks":0.24827274747489228,"brier":0.16706732106168776,"ece":0.07344423659555556,"seed_auc":[0.6274261464239886,0.6649623294790644,0.7058473537444712],"status":"done","eval_date":"2026-12-01","minutes":8.9,"ci":[0.6476892929971348,0.6864688701274364],"delta_xgb":-0.08968719011127924,"delta_ci":[-0.10336706182934338,-0.07610321187545178]},{"key":"deberta-v3-large","name":"DeBERTa-v3 large","family":"DeBERTa-v3","category":"encoder","params":"435M","licence":"MIT","commercial":true,"source":"microsoft/deberta-v3-large","batch":1,"note":"Did not learn beyond the base rate at the two higher learning rates in one epoch (validation ROC-AUC 0.45 and 0.50). Weights load correctly; the model needs more steps than this protocol allows.","dev":false,"params_n":435000000.0,"private":false,"zeroshot":null,"best_lr":1e-05,"grid":{"1e-05":0.6936146236908903,"3e-05":0.45340353975104414,"9e-05":0.4994539931110195},"roc_auc":0.6766556032659731,"pr_auc":0.39222169256759337,"ks":0.2567846364490068,"brier":0.167022652687262,"ece":0.06755461915703706,"seed_auc":[0.6736960121577933,0.6686763345973804,0.6875944630427459],"status":"done","eval_date":"2026-12-01","minutes":21.6,"ci":[0.657899593749434,0.6962046394085027],"delta_xgb":-0.07911019672781427,"delta_ci":[-0.09222278982030842,-0.06621201540828878]},{"key":"startlux-0.8b","name":"StartLux-Decision 0.8B","family":"StartLux","category":"encoder","params":"0.8B","licence":"CC BY-NC 4.0","commercial":false,"source":"StartLuxLabs/StartLux-Decision","batch":1,"note":null,"dev":false,"params_n":800000000.0,"private":false,"zeroshot":0.6125526347859125,"best_lr":0.00015,"grid":{"5e-05":0.7435510196969083,"0.00015":0.7549794085699848,"0.00045":0.7316318054821416},"roc_auc":0.7482166897253744,"pr_auc":0.4608642270398635,"ks":0.40186429054449607,"brier":0.18670675933946748,"ece":0.18568459251851854,"seed_auc":[0.7520247456971018,0.7436231084093794,0.7490022150696422],"status":"done","eval_date":"2026-12-01","minutes":48.8,"ci":[0.7300869041872616,0.7670933402767292],"delta_xgb":-0.007549110268412984,"delta_ci":[-0.014310183772530525,-0.0006727869278320378]},{"key":"llama-3.2-1b","name":"Llama 3.2 1B Instruct","family":"Llama 3.2","category":"llm","params":"1.2B","licence":"Llama 3.2 Community","commercial":true,"source":"meta-llama/Llama-3.2-1B-Instruct","batch":1,"note":null,"dev":false,"params_n":1200000000.0,"private":false,"zeroshot":0.593506763489344,"best_lr":0.00015,"grid":{"5e-05":0.7257331885059741,"0.00015":0.7398364302766628,"0.00045":0.5888364825539182},"roc_auc":0.7390898381589355,"pr_auc":0.49516899135974235,"ks":0.3905351770741487,"brier":0.14288132434741638,"ece":0.0240247377911111,"seed_auc":[0.7405101111835928,0.7386184847203205,0.738140918572893],"status":"done","eval_date":"2026-12-01","minutes":38.2,"ci":[0.7215611466960455,0.757231765697332],"delta_xgb":-0.01667596183485187,"delta_ci":[-0.02601389518971257,-0.007090874007623444]},{"key":"apertus-1.5b","name":"Apertus 1.5B Instruct","family":"Apertus v1.1","category":"llm","params":"1.5B","licence":"Apache-2.0","commercial":true,"source":"swiss-ai/Apertus-v1.1-1.5B-Instruct","batch":1,"note":null,"dev":false,"params_n":1500000000.0,"private":false,"zeroshot":0.6183889490247242,"best_lr":0.00015,"grid":{"5e-05":0.7317508814526107,"0.00015":0.7464233644479812,"0.00045":0.6334870671878903},"roc_auc":0.7423895511795783,"pr_auc":0.4690535795182483,"ks":0.38931414084210875,"brier":0.15005620054676203,"ece":0.053564022385925926,"seed_auc":[0.7437560125879038,0.7471983311708328,0.7362143097799984],"status":"done","eval_date":"2026-12-01","minutes":57.9,"ci":[0.7245035098706972,0.7607241071988735],"delta_xgb":-0.013376248814209069,"delta_ci":[-0.02117958776037905,-0.006003441772611218]},{"key":"qwen3.5-2b","name":"Qwen3.5 2B","family":"Qwen3.5","category":"llm","params":"2.3B","licence":"Apache-2.0","commercial":true,"source":"Qwen/Qwen3.5-2B","batch":1,"note":"Its best rate (5e-5) sat at the lower edge of the grid, so one lower rate (1.67e-5) was added; it scored lower on validation (0.733 vs 0.767) and 5e-5 stands.","dev":false,"params_n":2300000000.0,"private":false,"zeroshot":0.6656502197148366,"best_lr":5e-05,"grid":{"1.67e-05":0.7326076475815961,"5e-05":0.7669567086240046,"0.00015":0.7346609819991984,"0.00045":0.7456101626984357},"roc_auc":0.7614218500968942,"pr_auc":0.49009968024412576,"ks":0.4002093204969211,"brier":0.1432162036621104,"ece":0.03665325140592593,"seed_auc":[0.7645052652707188,0.7559953834794515,0.7637649015405127],"status":"done","eval_date":"2026-12-01","minutes":67.8,"ci":[0.7443533660217256,0.7805783513683108],"delta_xgb":0.00565605010310688,"delta_ci":[-0.0017291651198009237,0.01360673070511315]},{"key":"gemma-4-e2b","name":"Gemma 4 E2B","family":"Gemma 4","category":"llm","params":"2B eff. (5.1B)","licence":"Apache-2.0","commercial":true,"source":"google/gemma-4-E2B-it","batch":1,"note":null,"dev":false,"params_n":2000000000.0,"private":false,"zeroshot":0.6536002408619417,"best_lr":0.00015,"grid":{"5e-05":0.7319077132185944,"0.00015":0.7608315568747495,"0.00045":0.7406380148583578},"roc_auc":0.7481321968855214,"pr_auc":0.4867008184616162,"ks":0.3980434746246688,"brier":0.14459716227437763,"ece":0.0347657152962963,"seed_auc":[0.7423734937168008,0.749242360160288,0.7527807367794752],"status":"done","eval_date":"2026-12-01","minutes":109.2,"ci":[0.7307712743474947,0.7663576058204982],"delta_xgb":-0.007633603108265996,"delta_ci":[-0.014612751866665113,-0.0001721179777657457]},{"key":"csqc-8q","name":"CSQC 8 qubits","family":"CSQC","category":"quantum","params":"8 qubits","licence":"Private research code","commercial":false,"source":"QML/CSQC, cooperative quantum-surrogate classifier","batch":0,"note":null,"dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7197447054578646,"pr_auc":0.4408967387633329,"ks":0.3390117491881662,"brier":0.1512259128387423,"ece":0.019221138427265066,"seed_auc":[0.7159922293349774,0.7142637581631409,0.7289781288754758],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7021201376222325,0.7387296028752247],"delta_xgb":-0.036021094535922726,"delta_ci":[-0.049514591369211255,-0.022997899602069667]},{"key":"tfcaqfm","name":"TF-CAQFM","family":"Variational circuits","category":"quantum","params":"8 qubits","licence":"Private research code","commercial":false,"source":"Trainable-frequency, correlation-aware quantum neural network from earlier quantum research","batch":0,"note":"8 fields at one qubit each, chosen on validation over 4 fields at two qubits each (0.750 vs 0.718). Fields ranked by mutual information on the training rows: PAY_0, PAY_2, LIMIT_BAL, PAY_6, PAY_3, PAY_5, PAY_AMT2, EDUCATION.","dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7470701104189517,"pr_auc":0.4845934234087856,"ks":0.3926733047070827,"brier":0.14334910745858395,"ece":0.022506026032830376,"seed_auc":[0.7485656528003786,0.7482092344747991,0.7444354439816773],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7298213346150965,0.7665639119973148],"delta_xgb":-0.008695689574835685,"delta_ci":[-0.01698209911452362,5.7917241200244024e-05]},{"key":"qmkl","name":"Quantum multiple kernel learning","family":"Quantum kernels","category":"quantum","params":"6 qubits","licence":"Private research code","commercial":false,"source":"Quantum multiple-kernel design from earlier quantum fraud-detection work","batch":0,"note":"Centred kernel-target alignment put all the weight on the Z-observable kernel (an RBF on per-qubit Z expectations); the two fidelity kernels and the projected kernel got zero weight. Deterministic: the three seeds give identical predictions.","dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7114356375314519,"pr_auc":0.4147431897445207,"ks":0.3422461809762078,"brier":0.15287339246960888,"ece":0.015005369442528138,"seed_auc":[0.7114356375314519,0.7114356375314519,0.7114356375314519],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.6921896486365817,0.7312178155309852],"delta_xgb":-0.044330162462335454,"delta_ci":[-0.05948599891238391,-0.02906757385914987]},{"key":"dqc","name":"Dressed quantum classifier","family":"Variational circuits","category":"quantum","params":"6 qubits","licence":"Private research code","commercial":false,"source":"Dressed quantum classifier design from earlier quantum fraud-detection work","batch":0,"note":"The classical pre-net (23 to 6) feeds the circuit; the epoch with the best validation ROC-AUC was kept (30 to 50 of 50).","dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7007744858386081,"pr_auc":0.44890267100301057,"ks":0.325601856166233,"brier":0.15160842177314157,"ece":0.0434829738562126,"seed_auc":[0.6933040380217779,0.7057765288640061,0.7032428906300403],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.6813350550659479,0.7205721970069774],"delta_xgb":-0.054991314155179216,"delta_ci":[-0.07115046368370133,-0.03912132495144704]},{"key":"snntorch-lif","name":"Spiking network (snnTorch)","family":"Spiking LIF","category":"neuro","params":"11.4K","licence":"MIT","commercial":true,"source":"github.com/maximer-v/snn-tabular-credit","batch":0,"note":null,"dev":false,"params_n":11400.0,"private":false,"zeroshot":null,"roc_auc":0.7290045089928959,"pr_auc":0.4691802279317119,"ks":0.35568044693271395,"brier":0.19207623621762204,"ece":0.18462127096322964,"seed_auc":[0.7237448297120409,0.7336995964128775,0.7295691008537695],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7112407020994423,0.7477295251502318],"delta_xgb":-0.02676129100089142,"delta_ci":[-0.03882049116759409,-0.015327595270968924]},{"key":"brian2-lif","name":"LIF network (Brian2)","family":"Spiking LIF","category":"neuro","params":"24","licence":"MIT","commercial":true,"source":"github.com/maximer-v/snn-tabular-credit","batch":0,"note":null,"dev":false,"params_n":24.0,"private":false,"zeroshot":null,"roc_auc":0.6953872548668211,"pr_auc":0.4510071613659609,"ks":0.3414715039773284,"brier":0.15174652435190514,"ece":0.03787523949778047,"seed_auc":[0.6961383235722121,0.6955517960702228,0.6944716449580284],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.6741708999782793,0.7165000479868645],"delta_xgb":-0.060378545126966277,"delta_ci":[-0.07680170919291329,-0.04305830077376177]}],"walk":{"row_id":"client_06270cfbd356535358e0","y":1,"text":"Semantic credit profile\n[applicant] sex=male; education=university; marital status=married; age=typical|q13|r+0.1\n[credit line] credit limit=low|q07|r-0.2\n[repayment status history] repayment status latest month=1 month late; repayment status 1 month earlier=2 months late; repayment status 2 months earlier=2 months late; repayment status 3 months earlier=2 months late; repayment status 4 months earlier=2 months late; repayment status 5 months earlier=2 months late\n[bill statements] bill amount latest month=high|q22|r+0.7; bill amount 1 month earlier=high|q21|r+0.7; bill amount 2 months earlier=high|q22|r+0.8; bill amount 3 months earlier=high|q22|r+1.0; bill amount 4 months earlier=high|q22|r+1.0; bill amount 5 months earlier=very high|q22|r+1.1\n[payments made] amount paid latest month=very low|q01|r-0.5; amount paid 1 month earlier=high|q20|r+1.0; amount paid 2 months earlier=high|q18|r+0.6; amount paid 3 months earlier=very low|q01|r-0.4; amount paid 4 months earlier=very high|q20|r+1.0; amount paid 5 months earlier=typical|q12|r+0.2","raw":{"LIMIT_BAL":100000,"SEX":1,"EDUCATION":2,"MARRIAGE":1,"AGE":35,"PAY_0":1,"PAY_2":2,"PAY_3":2,"PAY_4":2,"PAY_5":2,"PAY_6":2,"BILL_AMT1":59121,"BILL_AMT2":57604,"BILL_AMT3":62635,"BILL_AMT4":64994,"BILL_AMT5":63827,"BILL_AMT6":67839,"PAY_AMT1":0,"PAY_AMT2":6000,"PAY_AMT3":4000,"PAY_AMT4":0,"PAY_AMT5":5100,"PAY_AMT6":2200},"p":{"tabpfn3":0.4632905166666667,"xgboost":0.34167738,"lightgbm":0.3589541614179927,"catboost":0.6013737372474081,"thinpfn":0.6058853333333334,"kumo-tabular":0.4914301137129466,"thinpfn-r7":0.55856322,"laya":0.5486666666666666,"laya-multilingual":0.3867666666666667,"modernbert-base":0.5572073866666667,"modernbert-large":0.50319331,"ettin-400m":0.6170612766666667,"ettin-1b":0.6162198,"deberta-v3-base":0.30308247666666666,"deberta-v3-large":0.24849182333333333,"startlux-0.8b":0.483459,"llama-3.2-1b":0.5104031466666666,"apertus-1.5b":0.5420271266666666,"qwen3.5-2b":0.64651696,"gemma-4-e2b":0.5103655133333334,"csqc-8q":0.5587884036902068,"tfcaqfm":0.4434879824502355,"qmkl":0.6432627099551844,"dqc":0.5024816592534384,"snntorch-lif":0.8908492533333333,"brian2-lif":0.3116168946966999},"pct":{"tabpfn3":0.8811111111111111,"xgboost":0.8855555555555555,"lightgbm":0.8737777777777778,"catboost":0.9217777777777778,"thinpfn":0.922,"kumo-tabular":0.8906666666666667,"thinpfn-r7":0.9031111111111111,"laya":0.9228888888888889,"laya-multilingual":0.9557777777777777,"modernbert-base":0.9457777777777778,"modernbert-large":0.8815555555555555,"ettin-400m":0.9588888888888889,"ettin-1b":0.8977777777777778,"deberta-v3-base":0.9737777777777777,"deberta-v3-large":0.9328888888888889,"startlux-0.8b":0.8937777777777778,"llama-3.2-1b":0.8846666666666667,"apertus-1.5b":0.9582222222222222,"qwen3.5-2b":0.9444444444444444,"gemma-4-e2b":0.8555555555555555,"csqc-8q":0.9464444444444444,"tfcaqfm":0.8713333333333333,"qmkl":0.9853333333333333,"dqc":0.9413333333333334,"snntorch-lif":0.9417777777777778,"brian2-lif":0.7766666666666666}},"draws":{"train2000":{"rows":2000,"defaults":442,"prevalence":0.221,"source_split":["train"],"csv_sha256":"ede127dda979fb763240b95dc7e38073adc4cff1f35c14b30289211452f3afd9"},"val1000":{"rows":1000,"defaults":221,"prevalence":0.221,"source_split":["validation"],"csv_sha256":"cfb7bc88eccae110c58481d80d827f519f317a3425c712f689987e3d7584b9b2"},"test":{"rows":4500,"defaults":995,"prevalence":0.2211,"source_split":["test"],"csv_sha256":"ff00138b5d32957504847f236eeaae583abfec333e20f3257deab937402c2309"}},"n_boot":1000,"preview":false}</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("bench-data").textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var f3 = function (x) { return x == null ? "–" : x.toFixed(3); };
+  var pts = function (x) { return (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1); };
+  var CAT = {
+    pfn: { label: "PFN", long: "PFNs", color: "var(--cat-pfn)" },
+    gbm: { label: "Gradient boosting", long: "Gradient boosting", color: "var(--cat-gbm)" },
+    encoder: { label: "Decision encoder", long: "Decision encoders", color: "var(--cat-encoder)" },
+    llm: { label: "Generative LLM", long: "Generative LLMs", color: "var(--cat-llm)" },
+    quantum: { label: "Quantum ML", long: "Quantum ML", color: "var(--cat-quantum)" },
+    neuro: { label: "Neuromorphic", long: "Neuromorphic", color: "var(--cat-neuro)" }
+  };
+  var CAT_ORDER = ["pfn", "gbm", "encoder", "llm", "quantum", "neuro"];
+  var models = D.models, byKey = {};
+  models.forEach(function (m) { byKey[m.key] = m; });
+  var done = models.filter(function (m) { return m.status === "done"; });
+  var BASE_RATE = 0.2211;
+  var ARROW_DOWN = '<svg width="11" height="11" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M3.5 8L7 11.5 10.5 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var CHEV = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  if ($("latest-eval") && D.latest_eval) $("latest-eval").textContent = "Latest evaluation " + D.latest_eval + ".";
+
+  function copyText(text, flag) {
+    var show = function () { if (!flag) return; flag.hidden = false; setTimeout(function () { flag.hidden = true; }, 1800); };
+    var fallback = function () {
+      var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); } catch (e) { /* the selection stays for a manual copy */ }
+      document.body.removeChild(t); show();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(show, fallback); else fallback();
+  }
+
+  var recipe = function (m) {
+    if (m.category === "gbm") return "Optuna, 100 trials, 5-fold cross-validation inside the 2,000 training rows with early stopping per fold; refit on all 2,000 rows with the averaged tree count";
+    if (m.key === "tabpfn3" || m.key === "kumo-tabular") return "The 2,000 training rows as context, library defaults, no gradient steps";
+    if (m.key === "thinpfn" || m.key === "thinpfn-r7") return "The 2,000 training rows as context, quantile-normal inputs, 8 column permutations, CPU, no gradient steps";
+    if (m.family === "Laya") return "Laya's own trainer: RLCD plus cross-entropy, 1 epoch, effective batch 64; encoder learning rate chosen on validation, head at four times that";
+    if (m.key === "startlux-0.8b") return "StartLux's own LoRA trainer and option-letter readout, 1 epoch; learning rate chosen on validation";
+    if (m.category === "encoder") return "Full fine-tune with a two-class head, 1 epoch, batch 16; learning rate chosen on validation from 1e-5, 3e-5, 9e-5";
+    if (m.category === "llm") return "LoRA rank 16 on all linear layers, 1 epoch, batch 16; learning rate chosen on validation; probability from the A and B answer-token logits";
+    if (m.key === "csqc-8q") return "PCA to 8, flipped quantum model (6 layers, exact statevector, 1,200 Adam steps, best step on validation), classical-shadow estimate, Fourier surrogate, cooperative weight chosen on validation";
+    if (m.key === "tfcaqfm") return "Top fields by mutual information, quantile angles, trainable frequencies with correlation-aware entanglers, 2 layers, 3 re-uploads, 120 Adam steps; layout chosen on validation";
+    if (m.key === "qmkl") return "PCA to 6 qubits, four quantum kernels (ZZ and RY fidelity, ZZ projected, Z observable) weighted by centred kernel-target alignment, SVC with C chosen on validation";
+    if (m.key === "dqc") return "Classical pre-net (23 to 6), RY embedding, 6 layers of CNOT rings and RY rotations, |000000> probability as output, Adam, 50 epochs, best epoch on validation";
+    if (m.key === "snntorch-lif") return "Two leaky integrate-and-fire layers (128, 64), 10 time steps, surrogate gradients, Adam, up to 60 epochs with early stopping on validation";
+    if (m.key === "brian2-lif") return "23 LIF input neurons onto one LIF output neuron, delta rule, epoch count chosen on validation";
+    return "Own recipe, with every choice made on validation";
+  };
+  var inputOf = function (m) {
+    if (m.category === "encoder") return "Semantic profile";
+    if (m.category === "llm") return "Semantic profile with a question and options A and B";
+    if (m.category === "quantum") return "Raw fields, compressed to one angle per qubit";
+    return "23 raw fields";
+  };
+
+  /* ---------- state ---------- */
+  var state = { cat: "all", lic: "all", q: "", sort: "roc_auc", desc: true };
+  var visible = function (m) {
+    var q = state.q.toLowerCase();
+    return (state.cat === "all" || m.category === state.cat) &&
+      (state.lic === "all" || (state.lic === "open" ? m.commercial : !m.commercial)) &&
+      (!q || (m.name + " " + m.family + " " + m.licence).toLowerCase().indexOf(q) >= 0);
+  };
+
+  /* ---------- category control ---------- */
+  if ($("cat-seg")) {
+    var segHtml = '<button type="button" data-cat="all" aria-pressed="true">All <span class="muted">' + done.length + "</span></button>";
+    CAT_ORDER.forEach(function (c) {
+      var n = done.filter(function (m) { return m.category === c; }).length;
+      segHtml += '<button type="button" data-cat="' + c + '" aria-pressed="false"><span class="swatch" style="background:' + CAT[c].color + '"></span>' + CAT[c].long + ' <span class="muted">' + n + "</span></button>";
+    });
+    $("cat-seg").innerHTML = segHtml;
+    $("cat-seg").addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      state.cat = b.dataset.cat;
+      this.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      renderBars(); renderTable();
+    });
+    var legend = CAT_ORDER.map(function (c) { return '<span><i style="background:' + CAT[c].color + '"></i>' + CAT[c].long + "</span>"; }).join("");
+    $("bar-legend").innerHTML = legend;
+  }
+
+  /* ---------- tooltip ---------- */
+  var tip = $("tooltip");
+  function showTip(e, html) { tip.innerHTML = html; tip.hidden = false; tip.style.left = Math.min(e.clientX + 14, window.innerWidth - 300) + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+  function hideTip() { tip.hidden = true; }
+  function tipHtml(m) {
+    return "<b>" + esc(m.name) + "</b>" + CAT[m.category].long + "<br>ROC-AUC " + f3(m.roc_auc) + " (" + f3(m.ci[0]) + " to " + f3(m.ci[1]) + ")" +
+      (m.zeroshot != null ? "<br>Zero-shot " + f3(m.zeroshot) : "") + (m.params ? "<br>" + esc(m.params) : "");
+  }
+
+  /* ---------- bar chart ---------- */
+  function wrapLabel(name, max) {
+    var words = name.split(" "), lines = [""];
+    words.forEach(function (w) {
+      var cur = lines[lines.length - 1];
+      if ((cur + " " + w).trim().length > max && cur) lines.push(w); else lines[lines.length - 1] = (cur + " " + w).trim();
+    });
+    return lines.slice(0, 3);
+  }
+  function renderBars() {
+    var host = $("bar-chart"); if (!host) return;
+    var list = done.filter(visible).sort(function (a, b) { return b.roc_auc - a.roc_auc; });
+    if (!list.length) { host.innerHTML = '<p class="muted">No scored model in this view.</p>'; return; }
+    var lo = 0.5, hi = Math.ceil((Math.max.apply(null, list.map(function (m) { return m.ci[1]; })) + 0.01) * 20) / 20;
+    var L = 92, R = 10, T = 18, B = 118, H = 400, avail = (host.clientWidth || 1100);
+    var slot = Math.max(34, Math.min(64, (avail - L - R) / list.length)), W = Math.max(avail, L + R + list.length * slot);
+    var x0 = L + (W - L - R - list.length * slot) / 2;
+    var y = function (v) { return T + (H - T - B) * (1 - (v - lo) / (hi - lo)); };
+    var s = [];
+    for (var t = lo; t <= hi + 1e-9; t += 0.05) {
+      s.push('<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(t) + '" y2="' + y(t) + '"/>');
+      s.push('<text class="tick" x="' + (L - 8) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + t.toFixed(2) + "</text>");
+    }
+    s.push('<line class="axis" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(lo) + '" y2="' + y(lo) + '"/>');
+    list.forEach(function (m, i) {
+      var cx = x0 + i * slot + slot / 2, bw = Math.min(24, Math.round(slot * 0.52)), col = CAT[m.category].color;
+      s.push('<rect x="' + (cx - bw / 2) + '" y="' + y(m.roc_auc) + '" width="' + bw + '" height="' + (y(lo) - y(m.roc_auc)) + '" rx="3" fill="' + col + '"/>');
+      s.push('<line x1="' + cx + '" x2="' + cx + '" y1="' + y(m.ci[1]) + '" y2="' + y(Math.max(lo, m.ci[0])) + '" stroke="var(--ink-2)" stroke-width="1"/>');
+      s.push('<line x1="' + (cx - 4) + '" x2="' + (cx + 4) + '" y1="' + y(m.ci[1]) + '" y2="' + y(m.ci[1]) + '" stroke="var(--ink-2)" stroke-width="1"/>');
+      s.push('<text x="' + cx + '" y="' + (y(m.ci[1]) - 6) + '" text-anchor="middle" style="font-size:10px;font-weight:600;fill:var(--ink)">' + m.roc_auc.toFixed(3).slice(1) + "</text>");
+      var lab = m.name.length > 22 ? m.name.slice(0, 21) + "\u2026" : m.name;
+      s.push('<text transform="translate(' + (cx + 3) + " " + (y(lo) + 12) + ') rotate(-40)" text-anchor="end" style="font-size:11px">' + esc(lab) + "</text>");
+      s.push('<rect data-key="' + m.key + '" x="' + (x0 + i * slot) + '" y="' + T + '" width="' + slot + '" height="' + (H - T) + '" fill="transparent" style="cursor:pointer"/>');
+    });
+    host.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" style="display:block" role="img" aria-label="ROC-AUC of each model with its 95% interval">' + s.join("") + "</svg>";
+    host.querySelectorAll("rect[data-key]").forEach(function (r) {
+      var m = byKey[r.dataset.key];
+      r.addEventListener("mousemove", function (e) { showTip(e, tipHtml(m)); });
+      r.addEventListener("mouseleave", hideTip);
+      r.addEventListener("click", function () { openDrawer(m); });
+    });
+  }
+
+  /* ---------- leaderboard table ---------- */
+  var COLS = [
+    { key: "roc_auc", label: "ROC-AUC", desc: true, bar: true },
+    { key: "pr_auc", label: "PR-AUC", desc: true, bar: true },
+    { key: "ks", label: "KS", desc: true, bar: true },
+    { key: "brier", label: "Brier", desc: false },
+    { key: "ece", label: "ECE", desc: false },
+    { key: "zeroshot", label: "Zero-shot", desc: true },
+    { key: "delta_xgb", label: "vs XGBoost", desc: true }
+  ];
+  function renderHead() {
+    var h = '<tr><th scope="col" style="text-align:right">#</th><th scope="col">Model</th><th scope="col">Eval date</th>';
+    COLS.forEach(function (c) {
+      var sel = state.sort === c.key;
+      h += '<th scope="col" class="res' + (sel ? " sel" : "") + '"><button type="button" class="sort" data-sort="' + c.key + '">' + c.label +
+        (sel ? ' <svg width="10" height="10" viewBox="0 0 14 14" aria-hidden="true"><path d="' + (state.desc ? "M7 2.5v9M3.5 8L7 11.5 10.5 8" : "M7 11.5v-9M3.5 6L7 2.5 10.5 6") + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' : "") + "</button></th>";
+    });
+    $("lb-head").innerHTML = h + "</tr>";
+  }
+  function renderTable() {
+    if (!$("lb-body")) return;
+    renderHead();
+    var rows = done.filter(visible);
+    var k = state.sort, dir = state.desc ? -1 : 1;
+    rows.sort(function (a, b) {
+      var va = a[k], vb = b[k];
+      if (k === "delta_xgb") { va = a.key === "xgboost" ? 0 : va; vb = b.key === "xgboost" ? 0 : vb; }
+      if (va == null && vb == null) return b.roc_auc - a.roc_auc;
+      if (va == null) return 1; if (vb == null) return -1;
+      return dir * (va - vb);
+    });
+    var rng = {};
+    COLS.forEach(function (c) {
+      var v = rows.map(function (m) { return m[c.key]; }).filter(function (x) { return x != null; });
+      rng[c.key] = v.length ? [Math.min.apply(null, v), Math.max.apply(null, v)] : [0, 1];
+    });
+    var top = done.slice().sort(function (a, b) { return b.roc_auc - a.roc_auc; })[0];
+    var bestLlm = done.filter(function (m) { return m.category === "llm"; }).sort(function (a, b) { return b.roc_auc - a.roc_auc; })[0];
+    var gapAllowed = k === "roc_auc" && state.desc && bestLlm && top && top.category !== "llm";
+    var html = "", n = 10;
+    rows.forEach(function (m, i) {
+      if (gapAllowed && m === bestLlm && i > 0) {
+        html += '<tr class="gap-row"><td colspan="' + n + '"><div class="gap-inner"><span class="gap-mark"></span><span>Best generative LLM: <strong>' +
+          ((top.roc_auc - bestLlm.roc_auc) * 100).toFixed(1) + " points</strong> below the best model (" + esc(top.name) + ")</span></div></td></tr>";
+      }
+      var col = CAT[m.category].color;
+      var badges = '<span class="badge">' + CAT[m.category].label + "</span>" +
+        (m.dev ? '<span class="badge warn">Pre-release</span>' : "") + (!m.commercial ? '<span class="badge warn">Non-commercial or private</span>' : "");
+      var cells = COLS.map(function (c) {
+        var v = m[c.key], sel = state.sort === c.key ? " sel" : "";
+        if (c.key === "delta_xgb") {
+          if (m.key === "xgboost") return '<td class="' + sel + '"><span class="muted">reference</span></td>';
+          var d = m.delta_ci, cls = !d ? "tie" : (d[0] > 0 ? "up" : (d[1] < 0 ? "down" : "tie"));
+          return '<td class="' + sel + '"><span class="val"><b class="delta ' + cls + '">' + pts(v) + '</b><small>' + pts(d[0]) + " to " + pts(d[1]) + "</small></span></td>";
+        }
+        if (v == null) return '<td class="' + sel + '"><span class="muted">–</span></td>';
+        var bar = "";
+        if (c.bar) {
+          var r = rng[c.key], w = r[1] > r[0] ? 12 + 88 * (v - r[0]) / (r[1] - r[0]) : 100;
+          bar = '<span class="bar"><i style="width:' + w.toFixed(1) + '%"></i></span>';
+        }
+        var extra = c.key === "roc_auc" ? "<small>" + f3(m.ci[0]) + "–" + f3(m.ci[1]).slice(1) + "</small>" : "";
+        return '<td class="' + sel + '"><span class="val"><b>' + f3(v) + "</b>" + extra + "</span>" + bar + "</td>";
+      }).join("");
+      html += '<tr class="row" data-key="' + m.key + '" tabindex="0" style="--cat:' + col + '"><td class="rank">' + (i + 1) + "</td>" +
+        '<td><div class="model"><span class="model-name">' + esc(m.name) + '</span><span class="model-meta">' + esc(m.family) + (m.params ? " · " + esc(m.params) : "") +
+        '</span><span class="badge-col">' + badges + "</span></div></td>" +
+        '<td><span class="date">' + esc(m.eval_date || "–") + "</span></td>" + cells + "</tr>";
+    });
+    if (!rows.length) html = '<tr><td colspan="' + n + '" class="muted" style="padding:18px">No model matches these filters.</td></tr>';
+    $("lb-body").innerHTML = html;
+    var label = COLS.filter(function (c) { return c.key === state.sort; })[0].label;
+    $("lb-caption").textContent = "ROC-AUC (headline), PR-AUC, KS, Brier and ECE on the 4,500 test clients, mean of three training seeds. " +
+      (state.cat === "all" ? "All categories" : CAT[state.cat].long) + ", ranked by " + label + (state.desc ? "" : " (ascending)") + ".";
+    $("lb-count").textContent = rows.length + " of " + done.length + " models in this view. Latest evaluation " + (D.latest_eval || "") + ". Select a row for its run details.";
+  }
+  if ($("lb-body")) {
+    $("lb-head").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-sort]"); if (!b) return;
+      var c = COLS.filter(function (x) { return x.key === b.dataset.sort; })[0];
+      if (state.sort === c.key) state.desc = !state.desc; else { state.sort = c.key; state.desc = c.desc; }
+      renderTable();
+    });
+    $("lic-seg").addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      state.lic = b.dataset.lic;
+      this.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      renderTable(); renderBars();
+    });
+    $("lb-search").addEventListener("input", function () { state.q = this.value; renderTable(); renderBars(); });
+    var openRow = function (e) { var tr = e.target.closest("tr[data-key]"); if (tr) openDrawer(byKey[tr.dataset.key]); };
+    $("lb-body").addEventListener("click", openRow);
+    $("lb-body").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openRow(e); } });
+    $("copy-csv").addEventListener("click", function () {
+      var cols = ["name", "category", "family", "params", "licence", "eval_date", "roc_auc", "ci_low", "ci_high", "pr_auc", "ks", "brier", "ece", "zeroshot", "delta_vs_xgboost"];
+      var lines = [cols.join(",")];
+      done.slice().sort(function (a, b) { return b.roc_auc - a.roc_auc; }).forEach(function (m) {
+        var v = [m.name, CAT[m.category].long, m.family, m.params, m.licence, m.eval_date, m.roc_auc, m.ci[0], m.ci[1], m.pr_auc, m.ks, m.brier, m.ece, m.zeroshot, m.key === "xgboost" ? 0 : m.delta_xgb];
+        lines.push(v.map(function (x) { return x == null ? "" : (typeof x === "number" ? x.toFixed(4) : '"' + String(x).replace(/"/g, '""') + '"'); }).join(","));
+      });
+      copyText(lines.join("\n"), $("csv-copied"));
+    });
+  }
+
+  /* ---------- drawer ---------- */
+  function openDrawer(m) {
+    var dlg = $("drawer"); if (!dlg || !m) return;
+    var kv = [], res = [];
+    var add = function (arr, k, v) { arr.push("<dt>" + k + "</dt><dd>" + v + "</dd>"); };
+    add(kv, "Category", CAT[m.category].long); add(kv, "Family", esc(m.family)); add(kv, "Parameters", m.params ? esc(m.params) : "n/a");
+    add(kv, "Licence", esc(m.licence)); add(kv, "Source", esc(m.source)); add(kv, "Input", inputOf(m)); add(kv, "Training", recipe(m));
+    if (m.grid) add(kv, "Learning-rate pick", Object.keys(m.grid).map(function (lr) { var t = lr + ": " + m.grid[lr].toFixed(3); return Number(lr) === m.best_lr ? "<b>" + t + "</b>" : t; }).join("<br>") + '<br><span class="muted">validation ROC-AUC, seed 11</span>');
+    add(res, "ROC-AUC", "<b>" + f3(m.roc_auc) + "</b> (" + f3(m.ci[0]) + " to " + f3(m.ci[1]) + ")");
+    add(res, "Seeds 11, 22, 33", m.seed_auc.map(f3).join(", "));
+    add(res, "PR-AUC, KS", f3(m.pr_auc) + ", " + f3(m.ks)); add(res, "Brier, ECE", f3(m.brier) + ", " + f3(m.ece));
+    if (m.key !== "xgboost") add(res, "vs XGBoost", pts(m.delta_xgb) + " points (" + pts(m.delta_ci[0]) + " to " + pts(m.delta_ci[1]) + ")");
+    if (m.zeroshot != null) add(res, "Zero-shot ROC-AUC", f3(m.zeroshot));
+    add(res, "Evaluated", esc(m.eval_date) + (m.minutes ? ", " + m.minutes + " GPU-job minutes" : ""));
+    if (m.note) add(res, "Note", esc(m.note));
+    $("drawer-inner").innerHTML = '<div class="drawer-top"><div><h3 id="drawer-title">' + esc(m.name) + '</h3><span class="badge" style="--cat:' + CAT[m.category].color + '">' + CAT[m.category].label + "</span></div>" +
+      '<button class="close" type="button" id="drawer-close" aria-label="Close run details">×</button></div>' +
+      '<span class="eyebrow">Run details</span><dl class="kv">' + kv.join("") + '</dl><span class="eyebrow">Results on 4,500 test clients</span><dl class="kv">' + res.join("") + "</dl>";
+    $("drawer-close").addEventListener("click", function () { dlg.close(); });
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); }, { once: true });
+    dlg.showModal();
+  }
+
+  renderBars(); renderTable();
+  var resizeT; window.addEventListener("resize", function () { clearTimeout(resizeT); resizeT = setTimeout(function () { renderBars(); }, 150); });
+
+  /* ---------- record decoding (mirrors the semantic32 serializer) ---------- */
+  var MONTHS = ["latest month", "1 month earlier", "2 months earlier", "3 months earlier", "4 months earlier", "5 months earlier"];
+  var SEX = { 1: "male", 2: "female" }, EDU = { 1: "graduate school", 2: "university", 3: "high school", 4: "other" }, MAR = { 1: "married", 2: "single", 3: "other" };
+  var status = function (c) { return c === -2 ? "no balance to pay" : c === -1 ? "paid in full" : c === 0 ? "revolving, minimum paid" : c >= 9 ? "9 or more months late" : c + (c === 1 ? " month late" : " months late"); };
+  var nt = function (v) { return "NT$ " + Number(v).toLocaleString("en-US"); };
+  function profileHTML(text) {
+    return text.split("\n").map(function (line, i) {
+      if (i === 0) return '<span class="m">' + esc(line) + "</span>";
+      var mm = line.match(/^\[(.+?)\] (.*)$/); if (!mm) return esc(line);
+      return '<span class="m">[' + esc(mm[1]) + "]</span> " + mm[2].split("; ").map(function (kv) {
+        var j = kv.indexOf("="); return '<span class="k">' + esc(kv.slice(0, j)) + '</span>=<span class="v">' + esc(kv.slice(j + 1)) + "</span>";
+      }).join("; ");
+    }).join("\n");
+  }
+  function barsHTML(probs) {
+    var list = done.filter(function (m) { return probs[m.key] != null; }).map(function (m) { return { m: m, p: probs[m.key] }; });
+    list.sort(function (a, b) { return b.p - a.p; });
+    return '<div class="bars">' + list.map(function (o) {
+      return '<div class="bar-row"><span class="label" title="' + esc(o.m.name) + '">' + esc(o.m.name) + '</span><span class="track"><i style="width:' + (100 * o.p).toFixed(1) + "%;background:" + CAT[o.m.category].color + '"></i><span class="base" style="left:' + (100 * BASE_RATE).toFixed(1) + '%"></span></span><span class="val">' + (100 * o.p).toFixed(0) + "%</span></div>";
+    }).join("") + '</div><p class="muted" style="margin-top:10px;font-size:12.5px">The thin mark on each bar is the 22% default rate of the test set.</p>';
+  }
+
+  /* ---------- walkthrough ---------- */
+  var W = D.walk;
+  if ($("steps") && W) {
+    var r = W.raw;
+    var STEPS = [
+      ["The record", "23 fields, as the lender stores them", "A real client from the test set, decoded with the dataset's documented codes."],
+      ["The semantic profile", "The same record, written for language models", "Each amount becomes a band, one of 32 training quantiles and a robust magnitude. Codes become words."],
+      ["What each model receives", "Numbers, a profile, or a question", "The same client as each category reads it."],
+      ["What each model answers", "One probability of default per model", "Probabilities averaged over the three training seeds."],
+      ["The outcome", "What happened next month", "Where each model placed this client among all 4,500 test clients."]
+    ];
+    var recItems = function () {
+      var g = function (t) { return '<div class="grp">' + t + "</div>"; };
+      var kv = function (k, v) { return "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>"; };
+      var h = g("Applicant") + kv("Sex", SEX[r.SEX] || "unknown") + kv("Education", EDU[r.EDUCATION] || "unknown") + kv("Marital status", MAR[r.MARRIAGE] || "unknown") + kv("Age", r.AGE);
+      h += g("Credit line") + kv("Credit limit", nt(r.LIMIT_BAL));
+      h += g("Repayment status") + ["PAY_0", "PAY_2", "PAY_3", "PAY_4", "PAY_5", "PAY_6"].map(function (c, i) { return kv(MONTHS[i], status(r[c])); }).join("");
+      h += g("Bill amount") + [1, 2, 3, 4, 5, 6].map(function (i) { return kv(MONTHS[i - 1], nt(r["BILL_AMT" + i])); }).join("");
+      h += g("Amount paid") + [1, 2, 3, 4, 5, 6].map(function (i) { return kv(MONTHS[i - 1], nt(r["PAY_AMT" + i])); }).join("");
+      return '<dl class="rec">' + h + "</dl>";
+    };
+    var QUESTION = "Using the training-fitted semantic credit profile above, estimate whether this client defaults on next month's payment.";
+    var FIELDS = ["LIMIT_BAL", "SEX", "EDUCATION", "MARRIAGE", "AGE", "PAY_0", "PAY_2", "PAY_3", "PAY_4", "PAY_5", "PAY_6", "BILL_AMT1", "BILL_AMT2", "BILL_AMT3", "BILL_AMT4", "BILL_AMT5", "BILL_AMT6", "PAY_AMT1", "PAY_AMT2", "PAY_AMT3", "PAY_AMT4", "PAY_AMT5", "PAY_AMT6"];
+    var tabs = {
+      num: function () { return '<pre class="code">' + FIELDS.map(function (c) { return '<span class="k">' + c + '</span>=<span class="v">' + r[c] + "</span>"; }).join("  ") + '</pre><p class="muted" style="margin-top:10px;font-size:13px">PFNs, gradient boosters, quantum circuits and spiking networks read these 23 numbers. No words reach them.</p>'; },
+      enc: function () { return '<pre class="code">' + profileHTML(W.text) + '</pre><p class="muted" style="margin-top:10px;font-size:13px">Encoders read the profile alone; a two-class head trained for one epoch turns it into a probability. Laya and StartLux read it with a typed yes-or-no question.</p>'; },
+      llm: function () { return '<pre class="code"><span class="m">user</span>\n' + profileHTML(W.text) + "\n\n" + esc(QUESTION) + '\nA) no default\nB) default\nAnswer with A or B.\n\n<span class="m">assistant</span>  <span class="v">▍</span></pre><p class="muted" style="margin-top:10px;font-size:13px">Nothing is generated. The probability of default is the softmax over the logits of the tokens A and B at the first answer position.</p>'; }
+    };
+    var tabNames = [["num", "Numeric models"], ["enc", "Encoders"], ["llm", "Language models"]];
+    var cur = 0, curTab = "llm";
+    var panels = [
+      function () { return "<h3>The record</h3><p>Client " + esc(W.row_id.slice(-6)) + " from the test set. Amounts are in New Taiwan dollars.</p>" + recItems(); },
+      function () { return "<h3>The semantic profile</h3><p>No raw amount, dataset name or calendar month appears, so a model cannot match a memorised row.</p><pre class=\"code\">" + profileHTML(W.text) + "</pre>"; },
+      function () {
+        return "<h3>What each model receives</h3><p>The same client, as each kind of model reads it.</p>" + '<div class="tabs" role="tablist" aria-label="Model kind">' +
+          tabNames.map(function (t) { return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === curTab) + '">' + t[1] + "</button>"; }).join("") + "</div>" + tabs[curTab]();
+      },
+      function () { return "<h3>What each model answers</h3><p>Probability of default for this client, averaged over three training seeds.</p>" + barsHTML(W.p); },
+      function () {
+        var keys = done.slice().sort(function (a, b) { return W.pct[b.key] - W.pct[a.key]; });
+        var lines = keys.map(function (m) { return "<div><dt>" + esc(m.name) + "</dt><dd>riskier than " + (100 * W.pct[m.key]).toFixed(0) + "%</dd></div>"; }).join("");
+        return '<div class="outcome' + (W.y ? "" : " paid") + '">' + (W.y ? "Defaulted on the next payment" : "Paid the next month") + "</div><h3>The outcome</h3>" +
+          "<p>ROC-AUC asks how often a client like this one is ranked above a client who paid.</p>" + '<dl class="rec">' + lines + "</dl>";
+      }
+    ];
+    var renderStep = function () {
+      $("dashes").innerHTML = STEPS.map(function (_, i) { return '<i class="' + (i <= cur ? "on" : "") + '"></i>'; }).join("");
+      $("step-of").textContent = "Step " + (cur + 1) + " of " + STEPS.length;
+      $("steps").innerHTML = STEPS.map(function (s, i) {
+        return '<button type="button" class="walk-step" role="tab" id="step-' + i + '" aria-selected="' + (i === cur) + '" aria-controls="step-panel"><span class="n">' + (i + 1) +
+          "</span><span><b>" + s[0] + "</b><small>" + s[1] + "</small>" + (i === cur ? "<p>" + s[2] + "</p>" : "") + "</span>" + CHEV + "</button>";
+      }).join("");
+      $("step-panel").innerHTML = panels[cur]() + '<div class="walk-nav"><button class="btn" type="button" id="step-prev"' + (cur === 0 ? " disabled" : "") + '>Back</button><button class="btn dark" type="button" id="step-next">' + (cur === STEPS.length - 1 ? "Start again" : "Next step") + "</button></div>";
+    };
+    $("steps").addEventListener("click", function (e) { var b = e.target.closest(".walk-step"); if (!b) return; cur = Number(b.id.split("-")[1]); renderStep(); });
+    $("step-panel").addEventListener("click", function (e) {
+      var t = e.target.closest("[data-tab]"); if (t) { curTab = t.dataset.tab; renderStep(); return; }
+      if (e.target.id === "step-next") { cur = (cur + 1) % STEPS.length; renderStep(); }
+      if (e.target.id === "step-prev" && cur > 0) { cur -= 1; renderStep(); }
+    });
+    renderStep();
+  }
+
+  /* ---------- explorer ---------- */
+  if ($("ex-rows")) {
+    var EX = null, sel = null;
+    var meanP = function (row) { var v = EX.models.map(function (k) { return row.p[k]; }); return v.reduce(function (a, b) { return a + b; }, 0) / v.length; };
+    var spread = function (row) { var v = EX.models.map(function (k) { return row.p[k]; }); return Math.max.apply(null, v) - Math.min.apply(null, v); };
+    var renderList = function () {
+      var out = $("ex-outcome").value, sort = $("ex-sort").value;
+      var rows = EX.rows.filter(function (r) { return out === "all" || String(r.y) === out; });
+      rows.sort(function (a, b) { return sort === "disagree" ? spread(b) - spread(a) : sort === "risk" ? meanP(b) - meanP(a) : meanP(a) - meanP(b); });
+      $("ex-rows").innerHTML = rows.map(function (r) {
+        return '<button type="button" role="option" data-id="' + r.id + '" aria-selected="' + (sel === r.id) + '"><span class="id">client ' + r.id + '</span><span class="tag ' + (r.y ? "d" : "p") + '">' + (r.y ? "Defaulted" : "Paid") +
+          '</span><span class="meta">' + nt(r.limit) + " limit · age " + r.age + " · " + status(r.pay0) + " · mean risk " + (100 * meanP(r)).toFixed(0) + "% · spread " + (100 * spread(r)).toFixed(0) + " pts</span></button>";
+      }).join("") || '<p class="muted" style="padding:14px">No client matches.</p>';
+    };
+    var renderDetail = function () {
+      var r = EX.rows.filter(function (x) { return x.id === sel; })[0]; if (!r) return;
+      $("ex-detail").innerHTML = '<div class="outcome' + (r.y ? "" : " paid") + '" style="margin:0">' + (r.y ? "Defaulted on the next payment" : "Paid the next month") + "</div><h3>Client " + r.id + "</h3>" + barsHTML(r.p) + '<pre class="code">' + profileHTML(r.text) + "</pre>";
+    };
+    $("ex-rows").addEventListener("click", function (e) { var b = e.target.closest("button[data-id]"); if (!b) return; sel = b.dataset.id; renderList(); renderDetail(); });
+    $("ex-outcome").addEventListener("change", renderList);
+    $("ex-sort").addEventListener("change", renderList);
+    fetch("explorer.json").then(function (res) { if (!res.ok) throw new Error(res.status); return res.json(); }).then(function (data) {
+      EX = data;
+      if (!EX.models.length) { $("ex-rows").innerHTML = '<p class="muted" style="padding:14px">The explorer fills in when the first model is scored.</p>'; return; }
+      sel = EX.rows.slice().sort(function (a, b) { return spread(b) - spread(a); })[0].id;
+      renderList(); renderDetail();
+    }).catch(function () {
+      $("ex-rows").innerHTML = '<p class="muted" style="padding:14px">The explorer data did not load. Serve the site folder over HTTP to browse clients.</p>';
+    });
+  }
+
+  /* ---------- benchmark quality ---------- */
+  var QUALITY = [
+    ["Data validity", [
+      ["yes", "Frozen splits with SHA-256 hashes, checked before every build"],
+      ["yes", "Every transform, quantile and scale fitted on the training rows only"],
+      ["yes", "The same 2,000 training clients for every model"],
+      ["yes", "Prompts carry no dataset name, calendar dates or raw amounts"],
+      ["partly", "The dataset is public and widely mirrored, so pretraining exposure cannot be ruled out"],
+      ["no", "Out-of-time test: the source has no application dates"]]],
+    ["Protocol", [
+      ["yes", "Every model choice made on validation only: learning rates, epochs, kernel widths, layouts"],
+      ["yes", "Test scored once per final run, never used for choices"],
+      ["yes", "Three training seeds per model"],
+      ["yes", "No free-text parsing: probabilities come from answer-token logits, a classifier head or the model's own output"],
+      ["yes", "One guarded runtime, one job at a time, wall time logged per job"],
+      ["no", "Independent re-run of every entry by a second party"]]],
+    ["Reporting", [
+      ["yes", "95% bootstrap intervals and paired differences on shared resamples"],
+      ["yes", "Classical and foundation-model references on the same rows: three boosters and four PFNs"],
+      ["yes", "Zero-shot scores next to fine-tuned scores where a model can answer untrained"],
+      ["yes", "Calibration reported (Brier, ECE), not only ranking"],
+      ["yes", "The licence of every model shown"],
+      ["no", "A second lender or dataset to test transfer"]]]
+  ];
+  if ($("q-summary")) {
+    var count = function (items, s) { return items.filter(function (i) { return i[0] === s; }).length; };
+    var all = [].concat.apply([], QUALITY.map(function (c) { return c[1]; }));
+    var barRow = function (name, sub, items) {
+      var y = count(items, "yes"), p = count(items, "partly"), n = count(items, "no"), t = items.length;
+      return '<div class="q-bar-row"><span class="name">' + name + (sub ? "<small>" + sub + "</small>" : "") + '</span><span class="q-bar">' +
+        (y ? '<i class="q-yes" style="flex:' + y + '"></i>' : "") + (p ? '<i class="q-partly" style="flex:' + p + '"></i>' : "") + (n ? '<i class="q-no" style="flex:' + n + '"></i>' : "") +
+        '</span><span class="q-score">' + y + " <small>/ " + t + "</small></span></div>";
+    };
+    $("q-summary").innerHTML = '<div class="q-left"><p class="q-takeaway">UnderwriteBench meets ' + count(all, "yes") + " of " + all.length + " checklist items. One is partly met and " + count(all, "no") +
+      ' are not met yet: an out-of-time test, an independent re-run and a second dataset.</p><div class="q-legend"><b>Checklist items met, by category</b><span><i class="q-yes"></i>Met</span><span><i class="q-partly"></i>Partly met</span><span><i class="q-no"></i>Not yet</span></div></div>' +
+      '<div class="q-bars">' + barRow("All items", "this release", all) + QUALITY.map(function (c) { return barRow(c[0], "", c[1]); }).join("") + "</div>";
+    var markOf = function (s) { return s === "yes" ? '<span class="mark yes">✓</span>' : s === "partly" ? '<span class="mark partly">~</span>' : '<span class="mark no">✕</span>'; };
+    var open = {};
+    var renderQ = function () {
+      $("q-table").innerHTML = QUALITY.map(function (c, i) {
+        var y = count(c[1], "yes");
+        return '<button type="button" class="q-cat" data-i="' + i + '" aria-expanded="' + !!open[i] + '">' + CHEV + "<b>" + c[0] + "<small>" + c[1].length + ' items</small></b><span class="q-frac">' + y + "/" + c[1].length +
+          '</span><span class="q-meter-cell"><span class="q-meter" style="display:block"><i style="width:' + (100 * y / c[1].length) + '%"></i></span></span></button>' +
+          (open[i] ? '<ul class="q-items">' + c[1].map(function (it) { return "<li>" + markOf(it[0]) + "<span>" + esc(it[1]) + "</span></li>"; }).join("") + "</ul>" : "");
+      }).join("") + '<div class="q-total"><span></span><span>All ' + all.length + ' items</span><span class="q-frac">' + count(all, "yes") + "/" + all.length + '</span><span class="q-meter-cell"><span class="q-meter" style="display:block"><i style="width:' + (100 * count(all, "yes") / all.length) + '%"></i></span></span></div>';
+    };
+    $("q-table").addEventListener("click", function (e) { var b = e.target.closest(".q-cat"); if (!b) return; open[b.dataset.i] = !open[b.dataset.i]; renderQ(); });
+    $("q-expand").addEventListener("click", function () {
+      var anyClosed = QUALITY.some(function (_, i) { return !open[i]; });
+      QUALITY.forEach(function (_, i) { open[i] = anyClosed; });
+      this.textContent = anyClosed ? "Hide items" : "Show all items"; renderQ();
+    });
+    renderQ();
+  }
+
+  if ($("copy-bib")) $("copy-bib").addEventListener("click", function () { copyText($("bibtex").textContent, $("bib-copied")); });
+})();
+
+</script>

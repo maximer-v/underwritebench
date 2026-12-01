@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UnderwriteBench Deep Dive: Data, Line-up, Recipes and Scoring</title>
+<meta name="description" content="How UnderwriteBench works: the dataset and frozen splits, the semantic profile given to language models, the line-up, training recipes and scoring.">
+<link rel="canonical" href="https://maximer-v.github.io/underwritebench/deep-dive.html">
+<meta name="author" content="Javier Mancilla Montero">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:,">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="UnderwriteBench">
+<meta property="og:title" content="UnderwriteBench Deep Dive: Data, Line-up, Recipes and Scoring">
+<meta property="og:description" content="How UnderwriteBench works: the dataset and frozen splits, the semantic profile given to language models, the line-up, training recipes and scoring.">
+<meta property="og:url" content="https://maximer-v.github.io/underwritebench/deep-dive.html">
+<meta property="og:image" content="https://maximer-v.github.io/underwritebench/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="UnderwriteBench, a credit risk scoring benchmark across six model families">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="UnderwriteBench Deep Dive: Data, Line-up, Recipes and Scoring">
+<meta name="twitter:description" content="How UnderwriteBench works: the dataset and frozen splits, the semantic profile given to language models, the line-up, training recipes and scoring.">
+<meta name="twitter:image" content="https://maximer-v.github.io/underwritebench/og-image.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "UnderwriteBench Deep Dive: Data, Line-up, Recipes and Scoring", "url": "https://maximer-v.github.io/underwritebench/deep-dive.html", "description": "How UnderwriteBench works: the dataset and frozen splits, the semantic profile given to language models, the line-up, training recipes and scoring.", "inLanguage": "en", "author": {"@type": "Person", "name": "Javier Mancilla Montero", "url": "https://www.linkedin.com/in/mancillamontero/", "sameAs": ["https://www.linkedin.com/in/mancillamontero/"], "affiliation": {"@type": "Organization", "name": "SquareOne Labs"}}, "isPartOf": {"@id": "https://maximer-v.github.io/underwritebench/#website"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,300..800&family=Google+Sans+Code:wght@400;500&display=swap">
+<style>
+/* Light-only site. Layout: centred 1160px column, sticky blurred header, paper-style hero, numbered sections,
+   bordered white cards, dark footer. Type: Google Sans Flex for text, Google Sans Code for code. */
+:root {
+  color-scheme: light;
+  --page: #ffffff; --card: #ffffff; --sunken: #f8f9fc; --tint: #eff2f7;
+  --ink: #121317; --ink-2: #45474d; --ink-3: #5b5f67; --line: #e3e5ea; --line-strong: #b8c4db;
+  --accent: #2b4fda; --accent-dark: #2342b8; --accent-tint: #eef2ff; --accent-light: #dce6ff;
+  --button: #202124; --button-hover: #34363b; --button-ink: #ffffff;
+  --header: rgba(255, 255, 255, 0.93); --header-line: #eceef2;
+  --footer: #17191f; --footer-ink: #e4e8f2; --footer-ink-2: #b8bfcd; --footer-line: rgba(255, 255, 255, 0.15);
+  --code-bg: #171a24; --code-ink: #e4e8f2; --code-muted: #aeb9ce; --code-key: #a9bcff; --code-val: #f2cf86;
+  --task: #5b4b8a; --task-tint: #f2eff9; --task-line: #cfc6e6;
+  --agent: #1f2a24; --service: #55615b; --service-tint: #f0f2ee; --service-line: #c9d0c8;
+  --verify: #2a7a4b; --verify-tint: #eaf4e6; --verify-line: #b9d8bf;
+  --pass: #2a7a4b; --pass-tint: #e6f3e6; --fail: #b3392f; --fail-tint: #fbe9e6; --partial: #9a6a12; --partial-tint: #fbf1d8;
+  --cat-pfn: #2b4fda; --cat-gbm: #26b3a8; --cat-encoder: #9d87ef; --cat-llm: #f06b7e; --cat-quantum: #7143bd; --cat-neuro: #4aa0ea;
+  --font-display: "Google Sans Flex", "Google Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Google Sans Flex", "Google Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 12px; --radius-sm: 8px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 40; background: var(--header); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { color: var(--accent-dark); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--font-display); color: var(--ink); text-wrap: balance; }
+p { margin: 0; }
+svg { flex: none; }
+code, pre { font-family: var(--font-mono); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: 16px; top: -60px; z-index: 50; padding: 8px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); }
+.skip:focus { top: calc(env(safe-area-inset-top, 0px) + 10px); }
+.container { width: 100%; max-width: 1240px; margin: 0 auto; padding-left: max(40px, env(safe-area-inset-left, 0px)); padding-right: max(40px, env(safe-area-inset-right, 0px)); }
+
+/* header */
+.site-header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; height: 88px; border-bottom: 1px solid var(--header-line); background: var(--header); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.nav-wrap { display: flex; align-items: center; gap: 25px; max-width: 1320px; height: 100%; margin: auto; padding-left: max(40px, env(safe-area-inset-left, 0px)); padding-right: max(40px, env(safe-area-inset-right, 0px)); }
+.wordmark { color: var(--ink); font-family: var(--font-display); font-size: 25px; font-weight: 550; letter-spacing: -0.02em; white-space: nowrap; }
+.wordmark:hover { color: var(--ink); }
+.nav-links { display: flex; align-items: center; gap: 30px; margin-left: auto; min-width: 0; overflow-x: auto; scrollbar-width: none; color: var(--ink-2); font-size: 13px; font-weight: 450; white-space: nowrap; }
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-links a { color: var(--ink-2); }
+.nav-links a:hover { color: var(--accent); }
+.nav-links .out { display: inline-flex; align-items: center; gap: 5px; color: var(--accent-dark); font-weight: 650; }
+.nav-links .back { display: inline-flex; align-items: center; gap: 6px; }
+
+/* hero */
+.hero { padding-top: 80px; padding-bottom: 36px; text-align: center; }
+.hero-title { max-width: 1000px; margin: 0 auto; font-size: clamp(30px, 3.7vw, 46px); font-weight: 450; letter-spacing: -0.03em; line-height: 1.16; }
+.hero-authors { margin: 30px auto 0; color: var(--ink); font-size: 15px; line-height: 1.95; }
+.hero-authors strong { font-weight: 600; }
+.hero-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; margin: 6px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.7; }
+.hero-contact { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-weight: 550; text-decoration: none; }
+.hero-contact:hover { text-decoration: underline; }
+.hero-links { display: grid; justify-items: center; gap: 12px; margin-top: 34px; }
+.hero-links-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.pill { display: inline-flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 22px; border: 1px solid var(--button); border-radius: 999px; background: var(--button); color: var(--button-ink); font: inherit; font-size: 12px; font-weight: 500; line-height: 1; cursor: pointer; transition: background .2s, transform .2s; }
+.pill:hover { background: var(--button-hover); color: var(--button-ink); transform: translateY(-2px); }
+.pill .lbl { display: inline-flex; align-items: center; gap: 8px; }
+.pill.ghost { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
+.pill.ghost:hover { background: var(--tint); color: var(--ink); }
+.hero-licenses, .hero-release { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 16px; margin: 14px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.7; }
+.hero-release { margin-top: 6px; }
+.hero-licenses strong, .hero-release strong { color: var(--ink-2); font-weight: 650; }
+.lic-label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-weight: 650; }
+
+/* overview strip */
+.ov { margin-top: 34px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: #fbfcfe; }
+.ov-flow { display: grid; grid-template-columns: minmax(0, 1fr) 70px minmax(0, 1fr) 70px minmax(0, 1fr) 70px minmax(0, 1fr); align-items: stretch; }
+.ov-node { --role: var(--ink-2); --role-tint: var(--tint); --role-line: var(--line-strong); display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 13px 15px 12px; border: 1px solid var(--role-line); border-radius: 10px; background: var(--card); text-align: left; }
+.ov-node[data-role="task"] { --role: var(--task); --role-tint: var(--task-tint); --role-line: var(--task-line); }
+.ov-node[data-role="agent"] { --role: var(--agent); --role-tint: var(--tint); --role-line: var(--line-strong); }
+.ov-node[data-role="service"] { --role: var(--service); --role-tint: var(--service-tint); --role-line: var(--service-line); }
+.ov-node[data-role="verify"] { --role: var(--verify); --role-tint: var(--verify-tint); --role-line: var(--verify-line); }
+.ov-head { display: flex; align-items: center; gap: 9px; min-height: 37px; }
+.ov-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--role-tint); color: var(--role); }
+.ov-title { font-size: 14.5px; font-weight: 650; letter-spacing: -0.2px; line-height: 1.25; }
+.ov-sub { color: var(--ink-2); font-size: 12.5px; }
+.ov-part { padding: 8px 11px; border: 1px solid var(--role-line); border-radius: 7px; background: var(--role-tint); font-size: 12.5px; font-weight: 600; line-height: 1.35; }
+.ov-part.dashed { background: var(--card); border-style: dashed; }
+.ov-part small { display: block; color: var(--ink-2); font-size: 11px; font-weight: 450; }
+.ov-frame { display: grid; gap: 8px; padding: 9px 11px 11px; border: 1.5px dashed var(--line-strong); border-radius: 10px; }
+.ov-frame-label, .ov-group-label { color: var(--ink-3); font-size: 9.5px; font-weight: 650; letter-spacing: 1.2px; text-transform: uppercase; }
+.ov-model { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border-radius: 8px; background: var(--agent); color: #fff; font-size: 13px; font-weight: 650; }
+.ov-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.ov-chips li { padding: 1px 7px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); color: var(--ink-2); font-size: 10.5px; font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.ov-stat { color: var(--ink-2); font-size: 13px; }
+.ov-stat b { margin-right: 4px; color: var(--ink); font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ov-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ov-tile { padding: 5px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--sunken); color: var(--ink-2); font-size: 10px; font-weight: 650; letter-spacing: .4px; line-height: 1.35; text-align: center; text-transform: uppercase; }
+.ov-tile span { display: block; color: var(--ink); font-size: 12px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.ov-group { display: grid; gap: 6px; }
+.ov-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; }
+.ov-check i { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--verify-tint); color: var(--verify); font-style: normal; }
+.ov-note { color: var(--ink-2); font-size: 11.5px; line-height: 1.5; }
+.ov-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; margin-top: auto; padding-top: 4px; font-size: 11.5px; font-weight: 650; }
+.ov-arrow { display: grid; align-content: center; justify-items: center; gap: 6px; padding: 0 4px; text-align: center; }
+.ov-arrow span { color: var(--ink-2); font-size: 10.5px; font-weight: 600; line-height: 1.35; }
+.ov-arrow svg { color: var(--ink-3); }
+.ov-caption { max-width: 860px; margin: 16px auto 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.7; text-align: center; text-wrap: pretty; }
+.ov-caption a { display: inline-flex; align-items: center; gap: 4px; font-weight: 650; }
+
+/* sections */
+.section { padding-top: 60px; padding-bottom: 64px; }
+.section-heading { margin-bottom: 30px; }
+.section-title { font-size: 27px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; }
+.section-title .n { margin-right: 14px; color: var(--ink-3); font-variant-numeric: tabular-nums; font-weight: 400; }
+.lede { max-width: 800px; margin-top: 14px; color: var(--ink-2); font-size: 15px; line-height: 1.75; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.eyebrow { display: flex; align-items: center; gap: 9px; color: var(--ink-3); font-size: 10px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; }
+.text-link { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 650; }
+.muted { color: var(--ink-3); }
+
+/* data */
+.data-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 16px; padding: 18px 20px; }
+.data-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--task-tint); color: var(--task); }
+.data-card h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 16px; font-weight: 650; }
+.data-card h3 small { color: var(--ink-3); font-size: 12.5px; font-weight: 450; }
+.data-card p { margin-top: 4px; color: var(--ink-2); font-size: 13.5px; }
+.code-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; color: var(--ink-3); font-size: 12px; }
+.code-chips code { padding: 2px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--sunken); color: var(--ink); font-size: 11.5px; }
+.draws { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.draw { padding: 14px 16px; }
+.draw .eyebrow { margin-bottom: 6px; }
+.draw b { display: block; font-size: 24px; font-weight: 550; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.draw span { color: var(--ink-2); font-size: 13px; }
+.footnote { margin-top: 14px; color: var(--ink-3); font-size: 12px; }
+
+/* task setting */
+.tset-table { width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); border-collapse: separate; border-spacing: 0; background: var(--card); }
+.tset-table th, .tset-table td { padding: 17px 20px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.tset-table tbody tr:last-child > * { border-bottom: 0; }
+.tset-table thead th { background: var(--sunken); color: var(--ink-3); font-size: 10.5px; font-weight: 650; letter-spacing: 1.1px; line-height: 1.5; text-transform: uppercase; vertical-align: bottom; }
+.tset-name { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.tset-num { width: 150px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tset-tests { color: var(--ink-2); font-size: 14px; }
+.table-scroll { overflow-x: auto; }
+
+/* walkthrough */
+.walk { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.walk-steps { overflow: hidden; }
+.walk-steps-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--sunken); }
+.dashes { display: inline-flex; gap: 4px; }
+.dashes i { width: 14px; height: 3px; border-radius: 2px; background: var(--line-strong); }
+.dashes i.on { background: var(--accent); }
+.step-of { color: var(--ink); font-size: 12.5px; font-weight: 650; white-space: nowrap; }
+.walk-step { width: 100%; display: grid; grid-template-columns: 26px minmax(0, 1fr) 14px; gap: 12px; align-items: start; padding: 14px 16px; border: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.walk-step:first-child { border-top: 0; }
+.walk-step .n { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--ink-3); font-size: 12px; font-weight: 650; }
+.walk-step b { display: block; font-size: 15px; font-weight: 600; }
+.walk-step small { display: block; margin-top: 1px; color: var(--ink-3); font-size: 12px; }
+.walk-step p { margin-top: 8px; color: var(--ink-2); font-size: 13.5px; line-height: 1.6; }
+.walk-step svg { margin-top: 6px; color: var(--ink-3); }
+.walk-step[aria-selected="true"] { background: #fcfdff; box-shadow: inset 3px 0 0 var(--accent); }
+.walk-step[aria-selected="true"] .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+.walk-panel { min-width: 0; padding: 22px 24px; border: 1px solid var(--accent-light); border-radius: var(--radius); background: #f7f9ff; }
+.walk-panel h3 { margin-bottom: 6px; font-size: 17px; font-weight: 650; }
+.walk-panel > p { max-width: 72ch; margin-bottom: 14px; color: var(--ink-2); font-size: 13.5px; }
+.walk-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.btn:hover { background: var(--tint); }
+.btn.dark { background: var(--button); border-color: var(--button); color: #fff; }
+.btn.dark:hover { background: var(--button-hover); }
+.btn:disabled { opacity: .45; cursor: default; }
+.rec { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 20px; margin: 0; }
+.rec div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.rec dt { color: var(--ink-3); }
+.rec dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.rec .grp { grid-column: 1 / -1; padding: 12px 0 2px; border: 0; color: var(--task); font-size: 10px; font-weight: 650; letter-spacing: 1.2px; text-transform: uppercase; }
+.code { margin: 0; padding: 14px 16px; overflow-x: auto; border-radius: 10px; background: var(--code-bg); color: var(--code-ink); font-size: 12px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+.code .k { color: var(--code-key); } .code .v { color: var(--code-val); } .code .m { color: var(--code-muted); }
+.tabs { display: inline-flex; flex-wrap: wrap; gap: 3px; margin-bottom: 12px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--tint); }
+.tabs button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 5px 11px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 550; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--card); color: var(--accent); font-weight: 650; box-shadow: 0 1px 2px rgba(16, 24, 40, .08); }
+.bars { display: grid; gap: 6px; }
+.bar-row { display: grid; grid-template-columns: 210px minmax(0, 1fr) 46px; gap: 12px; align-items: center; font-size: 12.5px; }
+.bar-row .label { overflow: hidden; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; }
+.bar-row .track { position: relative; height: 10px; border-radius: 3px; background: var(--tint); }
+.bar-row .track i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; }
+.bar-row .track .base { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink-3); }
+.bar-row .val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.outcome { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 11px 14px; border-left: 3px solid var(--fail); border-radius: 8px; background: var(--fail-tint); font-size: 14px; font-weight: 650; }
+.outcome.paid { border-left-color: var(--pass); background: var(--pass-tint); }
+.swatch { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; }
+
+/* segmented control */
+.seg-field { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.seg-label { color: var(--ink-3); font-size: 11px; font-weight: 650; letter-spacing: .9px; text-transform: uppercase; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--tint); }
+.seg button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 6px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 550; white-space: nowrap; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--accent); font-weight: 650; box-shadow: 0 1px 2px rgba(16, 24, 40, .08); }
+
+/* leaderboard */
+.callout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; margin-bottom: 26px; padding: 20px 22px; border: 1px solid var(--accent-light); border-radius: var(--radius); background: #eef3ff; }
+.callout-icon { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--accent-light); border-radius: 50%; background: var(--card); color: var(--accent); }
+.callout p { color: var(--ink); font-size: 14px; line-height: 1.65; }
+.callout p + p { margin-top: 4px; color: var(--ink-2); font-size: 13px; }
+.lb-controls { display: flex; flex-wrap: wrap; gap: 14px 26px; margin-bottom: 18px; }
+.chart-card { margin-bottom: 20px; padding: 20px 24px 14px; }
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-bottom: 6px; }
+.chart-head h3 { font-size: 16px; font-weight: 650; }
+.chart-head p { margin-top: 4px; color: var(--ink-2); font-size: 12.5px; }
+.legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; max-width: 640px; color: var(--ink-2); font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.legend b { color: var(--ink); font-weight: 650; }
+.chart-scroll { overflow-x: auto; }
+.chart svg text { fill: var(--ink-2); font-family: var(--font-body); font-size: 11px; }
+.chart svg .tick { fill: var(--ink-3); }
+.chart svg .grid { stroke: #e9ebf0; stroke-width: 1; }
+.chart svg .axis { stroke: var(--line-strong); stroke-width: 1; }
+.chart-note { margin-top: 10px; color: var(--ink-3); font-size: 12px; }
+.lb-card { overflow: hidden; }
+.lb-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.lb-search { position: relative; display: inline-flex; align-items: center; }
+.lb-search svg { position: absolute; left: 10px; color: var(--ink-3); pointer-events: none; }
+.lb-search input { width: 220px; height: 34px; padding: 0 10px 0 32px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; }
+.lb-caption { padding: 9px 16px; border-bottom: 1px solid var(--line); background: var(--sunken); color: var(--ink-2); font-size: 12px; line-height: 1.6; }
+.lb-scroll { overflow-x: auto; }
+.lb-table { width: 100%; min-width: 1120px; border-spacing: 0; border-collapse: separate; font-size: 13px; }
+.lb-table th { height: 44px; padding: 0 16px; border-bottom: 1px solid var(--line-strong); background: var(--sunken); color: var(--ink-3); font-size: 11px; font-weight: 650; letter-spacing: .9px; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.lb-table th.res { padding: 0; letter-spacing: 0; text-transform: none; }
+.lb-table th.res.sel { background: var(--tint); box-shadow: inset 0 2px 0 var(--accent); }
+.sort { display: flex; align-items: center; gap: 5px; width: 100%; min-height: 44px; padding: 0 16px; border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; text-align: left; white-space: nowrap; cursor: pointer; }
+.sort:hover { background: var(--tint); color: var(--ink); }
+.sel .sort { color: var(--ink); font-weight: 650; }
+.lb-table td { padding: 11px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.lb-table tr.row { cursor: pointer; }
+.lb-table tr.row:hover td { background: #fbfcfe; }
+.lb-table td.rank { width: 52px; padding-right: 12px; padding-left: 3px; color: var(--ink-2); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; box-shadow: inset 3px 0 0 var(--cat); }
+.lb-table td.sel { background: #f7f9fd; }
+.model { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; min-width: 290px; }
+.model-name { color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.model-meta { grid-column: 1; color: var(--ink-3); font-size: 12px; }
+.badge-col { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--cat) 12%, #fff); color: var(--ink-2); font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--cat); }
+.badge.warn { background: var(--partial-tint); color: var(--partial); }
+.badge.warn::before { display: none; }
+.date { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.val { display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.val b { min-width: 2.6em; color: var(--ink-2); font-size: 14px; font-weight: 500; }
+.sel .val b { color: var(--ink); font-weight: 650; }
+.val small { color: var(--ink-3); font-size: 11px; }
+.bar { display: block; height: 3px; margin-top: 6px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.bar i { display: block; height: 100%; border-radius: 2px; background: var(--cat); opacity: .4; }
+.sel .bar i { opacity: 1; }
+.delta.up { color: var(--pass); } .delta.down { color: var(--fail); } .delta.tie { color: var(--ink-3); }
+.gap-row td { padding: 0; border-bottom: 1px solid color-mix(in srgb, var(--cat-llm) 30%, var(--line)); background: color-mix(in srgb, var(--cat-llm) 8%, #fff); }
+.gap-inner { display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 19px; color: var(--ink); font-size: 13px; font-weight: 500; box-shadow: inset 3px 0 0 var(--cat-llm); }
+.gap-inner strong { font-weight: 700; }
+.gap-mark { width: 9px; height: 9px; border-radius: 1px; background: var(--cat-llm); transform: rotate(45deg); }
+.lb-footer { display: grid; gap: 8px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+.lb-key { display: flex; flex-wrap: wrap; gap: 2px 18px; color: var(--ink-3); font-size: 12px; line-height: 1.7; }
+.lb-key b { margin-right: 5px; color: var(--ink-2); font-weight: 650; }
+.lb-after { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 28px; color: var(--ink-2); font-size: 14px; }
+.lb-after a { font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.copied { color: var(--pass); font-size: 12.5px; font-weight: 600; }
+
+/* explorer */
+.explorer { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 20px; }
+.ex-list { display: grid; grid-template-rows: auto 1fr; max-height: 660px; overflow: hidden; }
+.ex-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); background: var(--sunken); }
+.ex-filters select { padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 12.5px; }
+.ex-rows { overflow-y: auto; }
+.ex-rows button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 11px 14px; border: 0; border-bottom: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ex-rows button:hover { background: var(--sunken); }
+.ex-rows button[aria-selected="true"] { background: var(--accent-tint); box-shadow: inset 3px 0 0 var(--accent); }
+.ex-rows .id { font-family: var(--font-mono); font-size: 12.5px; }
+.ex-rows .tag { font-size: 11.5px; font-weight: 650; }
+.ex-rows .tag.d { color: var(--fail); } .ex-rows .tag.p { color: var(--pass); }
+.ex-rows .meta { grid-column: 1 / -1; color: var(--ink-3); font-size: 12px; }
+.ex-detail { display: grid; align-content: start; gap: 14px; min-width: 0; padding: 20px 22px; }
+.ex-detail h3 { font-size: 17px; font-weight: 650; }
+
+/* quality */
+.q-summary { display: grid; grid-template-columns: minmax(0, .74fr) minmax(0, 1.26fr); gap: 22px 40px; padding: 24px 28px; }
+.q-left { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; padding-right: 24px; border-right: 1px solid var(--line); }
+.q-takeaway { font-family: var(--font-display); font-size: 19px; font-weight: 600; letter-spacing: -0.2px; line-height: 1.45; }
+.q-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--ink-2); font-size: 12px; }
+.q-legend b { display: block; width: 100%; color: var(--ink-2); font-size: 12.5px; font-weight: 650; }
+.q-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.q-legend i { display: inline-block; width: 16px; height: 7px; border-radius: 4px; }
+.q-bars { display: grid; align-content: center; gap: 18px; }
+.q-bar-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 62px; gap: 16px; align-items: center; }
+.q-bar-row .name { font-size: 13.5px; font-weight: 650; }
+.q-bar-row .name small { display: block; color: var(--ink-3); font-size: 11px; font-weight: 450; }
+.q-bar { display: flex; gap: 2px; height: 8px; }
+.q-bar i { display: block; height: 100%; border-radius: 3px; }
+.q-score { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.q-score small { color: var(--ink-3); font-weight: 450; }
+.q-yes { background: var(--pass); } .q-partly { background: #d6a23a; } .q-no { background: #c8ccd4; }
+.q-table-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 30px 0 12px; color: var(--ink-2); font-size: 13px; }
+.q-table { overflow: hidden; }
+.q-cat, .q-total { width: 100%; display: grid; grid-template-columns: 18px minmax(0, 1fr) 140px 160px; gap: 12px; align-items: center; padding: 16px 18px; }
+.q-cat { border: 0; border-bottom: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.q-cat:hover { background: var(--sunken); }
+.q-cat b { font-size: 15px; font-weight: 650; }
+.q-cat b small { margin-left: 8px; color: var(--ink-3); font-size: 12px; font-weight: 450; }
+.q-cat svg { color: var(--ink-3); transition: transform .15s; }
+.q-cat[aria-expanded="true"] svg { transform: rotate(90deg); }
+.q-frac { text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
+.q-meter { height: 4px; overflow: hidden; border-radius: 2px; background: var(--tint); }
+.q-meter i { display: block; height: 100%; background: var(--pass); }
+.q-items { margin: 0; padding: 4px 18px 10px 48px; border-bottom: 1px solid var(--line); background: #fcfcfe; list-style: none; }
+.q-items li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: 13.5px; }
+.q-items li:last-child { border-bottom: 0; }
+.q-total { background: var(--sunken); font-weight: 650; }
+.mark { display: grid; place-items: center; width: 18px; height: 18px; font-size: 13px; font-weight: 700; }
+.mark.yes { color: var(--pass); } .mark.no { color: var(--fail); } .mark.partly { color: var(--partial); }
+.q-key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px; color: var(--ink-2); font-size: 12.5px; }
+.q-key span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* deep-dive cards */
+.dd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.dd-card { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px 24px; color: var(--ink); transition: border-color .2s, transform .2s; }
+.dd-card:hover { color: var(--ink); border-color: var(--line-strong); transform: translateY(-2px); }
+.dd-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.dd-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; background: var(--accent-tint); color: var(--accent); }
+.dd-num { color: var(--ink-2); font-size: 11.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.dd-card h3 { font-size: 17px; font-weight: 650; }
+.dd-card p { color: var(--ink-2); font-size: 13.5px; line-height: 1.65; }
+
+/* citation */
+.bibtex { max-width: 880px; overflow: hidden; border-radius: var(--radius-sm); }
+.bibtex-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.bibtex pre { margin: 0; padding: 14px; color: var(--ink-2); font-size: 11.5px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.copy-btn { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; }
+
+/* drawer */
+dialog.drawer { width: min(480px, 100%); height: 100%; max-height: 100%; margin: 0 0 0 auto; padding: 0; border: 0; border-left: 1px solid var(--line); background: var(--card); color: var(--ink); }
+dialog.drawer::backdrop { background: rgba(18, 19, 23, .3); }
+.drawer-inner { display: grid; gap: 18px; padding: calc(env(safe-area-inset-top, 0px) + 22px) max(24px, env(safe-area-inset-right, 0px)) 32px 24px; }
+.drawer-top { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.drawer h3 { margin-bottom: 6px; font-size: 20px; font-weight: 650; }
+.close { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font-size: 18px; cursor: pointer; }
+.kv { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 14px; margin: 0; font-size: 13.5px; }
+.kv dt { color: var(--ink-3); }
+.kv dd { margin: 0; font-variant-numeric: tabular-nums; word-break: break-word; }
+.tooltip { position: fixed; z-index: 45; max-width: 280px; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--ink); font-size: 12.5px; box-shadow: 0 8px 24px rgba(18, 19, 23, .12); pointer-events: none; }
+.tooltip b { display: block; margin-bottom: 2px; }
+
+/* footer */
+.site-footer { background: var(--footer); color: var(--footer-ink); }
+.footer-main { display: flex; flex-wrap: wrap; align-items: center; gap: 24px 60px; padding-top: 40px; padding-bottom: 38px; }
+.footer-main .wordmark { color: #fff; font-size: 26px; }
+.footer-main p { max-width: 320px; color: var(--footer-ink-2); font-size: 11px; line-height: 1.8; }
+.footer-contact { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; padding: 9px 16px; border: 1px solid var(--footer-line); border-radius: 999px; color: #fff; font-size: 12.5px; font-weight: 550; text-decoration: none; }
+.footer-contact:hover { border-color: var(--footer-ink-2); }
+.footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding-top: 17px; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--footer-line); color: var(--footer-ink-2); font-size: 10px; }
+.footer-bottom a { color: var(--footer-ink-2); }
+
+/* deep-dive page */
+.dd-hero { padding-top: 64px; padding-bottom: 36px; }
+.dd-hero h1 { font-size: clamp(32px, 3.6vw, 46px); font-weight: 450; letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 30px; }
+.dd-body p, .dd-body li { max-width: 820px; color: var(--ink-2); font-size: 15px; line-height: 1.75; }
+.dd-body p + p { margin-top: 10px; }
+.dd-body ul { display: grid; gap: 6px; margin: 14px 0 0; padding-left: 20px; }
+.dd-body .card { margin-top: 18px; }
+.recipe-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+.recipe-table th, .recipe-table td { padding: 13px 16px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.recipe-table thead th { background: var(--sunken); color: var(--ink-3); font-size: 10.5px; font-weight: 650; letter-spacing: 1.1px; text-transform: uppercase; }
+.recipe-table tbody tr:last-child td { border-bottom: 0; }
+.recipe-table td { color: var(--ink-2); }
+.recipe-table td:first-child { color: var(--ink); font-weight: 650; white-space: nowrap; }
+
+@media (max-width: 1080px) {
+  .ov-flow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+  .ov-arrow { display: none; }
+  .walk, .explorer, .q-summary { grid-template-columns: 1fr; }
+  .q-left { padding-right: 0; padding-bottom: 18px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .dd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nav-links { gap: 18px; }
+}
+@media (max-width: 640px) {
+  .container, .nav-wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .site-header { height: 64px; }
+  .wordmark { font-size: 20px; }
+  .hero { padding-top: 44px; }
+  .ov-flow, .dd-grid, .draws { grid-template-columns: 1fr; }
+  .rec { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 120px minmax(0, 1fr) 40px; }
+  .section { padding-top: 44px; padding-bottom: 44px; }
+  .q-cat, .q-total { grid-template-columns: 18px minmax(0, 1fr) 70px; }
+  .q-meter-cell { display: none; }
+  .q-bar-row { grid-template-columns: 100px minmax(0, 1fr) 54px; }
+  .kv { grid-template-columns: 1fr; gap: 2px; }
+  .kv dd { margin-bottom: 8px; }
+}
+@media (max-width: 640px) { .footer-contact { margin-left: 0; } }
+
+</style>
+
+<header class="site-header">
+  <div class="nav-wrap">
+    <a class="wordmark" href="index.html">UnderwriteBench</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a class="back" href="index.html"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M11.5 7h-9M6 3.5L2.5 7 6 10.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Main page</a>
+      <a href="#data">Data</a>
+      <a href="#profile">Profile</a>
+      <a href="#lineup">Line-up</a>
+      <a href="#recipes">Recipes</a>
+      <a href="#scoring">Scoring</a>
+      <a href="#releases">Releases</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="dd-hero">
+    <div class="container">
+      <h1>UnderwriteBench: deep dive</h1>
+      <div class="dd-grid">
+        <a class="card dd-card" href="#data"><div class="dd-top"><span class="dd-icon"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5.5" ry="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 4v8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="dd-num">01</span></div><h3>Data and splits</h3><p>The source table, the frozen splits and the one draw of training, validation and test clients.</p></a>
+        <a class="card dd-card" href="#profile"><div class="dd-top"><span class="dd-icon"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M3 8h7M3 12h9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span><span class="dd-num">02</span></div><h3>The semantic profile</h3><p>How a record is written for encoders and language models: names, groups, bands and training quantiles.</p></a>
+        <a class="card dd-card" href="#lineup"><div class="dd-top"><span class="dd-icon"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h1M6 4h7.5M2.5 8h1M6 8h7.5M2.5 12h1M6 12h7.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span><span class="dd-num">03</span></div><h3>Line-up</h3><p>Which models are on the board, the rule that picked them, and which were left out and why.</p></a>
+        <a class="card dd-card" href="#recipes"><div class="dd-top"><span class="dd-icon"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4L5 11M11 5l1.4-1.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span><span class="dd-num">04</span></div><h3>Training recipes</h3><p>One epoch for pretrained models, own recipes for models trained from scratch, three seeds for all.</p></a>
+        <a class="card dd-card" href="#scoring"><div class="dd-top"><span class="dd-icon"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13V8M6.5 13V4M10 13V7M13.5 13V3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span class="dd-num">05</span></div><h3>Scoring</h3><p>What ROC-AUC, PR-AUC, KS, Brier and ECE mean here, and how the intervals are computed.</p></a>
+        <a class="card dd-card" href="#releases"><div class="dd-top"><span class="dd-icon"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="1.8" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="12" r="1.8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 5.8v2.7a3 3 0 003 3h3.2M12 10.2V7.5a3 3 0 00-3-3H5.8" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="dd-num">06</span></div><h3>Releases</h3><p>What release v0.1 covers, and what comes next.</p></a>
+      </div>
+    </div>
+  </section>
+
+  <div class="dd-body">
+    <section class="section" id="data">
+      <div class="container">
+        <div class="section-heading"><h2 class="section-title"><span class="n">1</span>Data and splits</h2></div>
+        <p>Default of Credit Card Clients (I-Cheng Yeh, UCI Machine Learning Repository, CC BY 4.0) has 30,000 clients of a Taiwanese card issuer, 23 fields each, and a label for default on the next month's payment. The benchmark reuses frozen splits (seed 20261030; 18,000 train, 4,500 validation, 3,000 calibration, 4,500 test), checked by SHA-256 before every build, and draws from them once with seed 20261201.</p>
+        <div class="card"><div class="table-scroll"><table class="recipe-table"><thead><tr><th>Draw</th><th>From split</th><th>Clients</th><th>Defaults</th><th>Used for</th></tr></thead><tbody id="draws"></tbody></table></div></div>
+        <p style="margin-top:14px">The source has no application dates, so the test is a random split, not an out-of-time one. That is the main limit of this release.</p>
+      </div>
+    </section>
+
+    <section class="section" id="profile">
+      <div class="container">
+        <div class="section-heading"><h2 class="section-title"><span class="n">2</span>The semantic profile</h2></div>
+        <p>Encoders and language models read the record as a semantic profile. Fields carry readable names and sit in five groups. Every number becomes three tokens fitted on the 2,000 training rows only:</p>
+        <ul>
+          <li>a band: very low, low, typical, high or very high;</li>
+          <li>one of 32 training quantiles, q00 to q31;</li>
+          <li>a robust magnitude, (value minus median) divided by the interquartile range, clipped to plus or minus 8.</li>
+        </ul>
+        <p style="margin-top:12px">Sex, education, marital status and the six monthly repayment codes are written as words. Months are relative (latest month, 1 month earlier). The header names no dataset and no raw amount appears, so a model cannot match a memorised row. Profiles run to about 400 tokens.</p>
+        <pre class="code" id="profile-example" style="margin-top:18px"></pre>
+      </div>
+    </section>
+
+    <section class="section" id="lineup">
+      <div class="container">
+        <div class="section-heading"><h2 class="section-title"><span class="n">3</span>Line-up</h2></div>
+        <ul>
+          <li><b>PFNs:</b> TabPFN-3, NVIDIA Kumo-Tabular Large, ThinPFN v1.1 and ThinPFN v1.2 extended (v1.1 continued on larger tables).</li>
+          <li><b>Gradient boosting:</b> XGBoost, LightGBM and CatBoost, each tuned by Optuna with the same budget and folds.</li>
+          <li><b>Decision encoders:</b> Laya and Laya multilingual, ModernBERT base and large (Laya's backbone without its decision training), Ettin encoder 400M and 1B, DeBERTa-v3 base and large, and StartLux-Decision 0.8B.</li>
+          <li><b>Generative LLMs:</b> the smallest latest-generation instruct model of at least 1B from four families: Llama 3.2 1B, Apertus v1.1 1.5B, Qwen3.5 2B and Gemma 4 E2B. Larger sizes are out of scope for this release.</li>
+          <li><b>Quantum ML, simulated:</b> CSQC at 8 qubits, TF-CAQFM (a trainable-frequency, correlation-aware quantum neural network), quantum multiple kernel learning, and a dressed quantum classifier, all on exact classical simulators. No quantum hardware is used and no quantum advantage is claimed.</li>
+          <li><b>Neuromorphic, simulated:</b> a two-layer spiking network trained with surrogate gradients (snnTorch) and a 24-parameter leaky integrate-and-fire network written as neuron equations (Brian2).</li>
+          <li><b>Left out:</b> models that need custom remote code, small language models under non-commercial licences, and a licence that excludes the EU.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="recipes">
+      <div class="container">
+        <div class="section-heading"><h2 class="section-title"><span class="n">4</span>Training recipes</h2></div>
+        <p>Pretrained encoders and language models see each of the 2,000 rows once. Models trained from scratch use their own recipes. Every choice (learning rate, epoch, kernel width, layout) is made on the validation draw, and test rows are scored once per final run. Where a chosen learning rate sat at the lower edge of its grid (Laya and Qwen3.5 2B), one lower rate was added under the same rule; neither won.</p>
+        <div class="card"><div class="table-scroll"><table class="recipe-table">
+          <thead><tr><th>Family</th><th>Recipe</th><th>Choice on validation</th><th>Readout</th></tr></thead>
+          <tbody>
+            <tr><td>Generative LLMs</td><td>LoRA rank 16, alpha 32, all linear layers, AdamW, cosine schedule with 5% warm-up, batch 16, 1 epoch</td><td>learning rate from 5e-5, 1.5e-4, 4.5e-4</td><td>softmax over the A and B answer logits</td></tr>
+            <tr><td>Decision encoders</td><td>full fine-tune with a two-class head, AdamW, linear decay with 10% warm-up, batch 16, 1 epoch</td><td>learning rate from 1e-5, 3e-5, 9e-5</td><td>head softmax</td></tr>
+            <tr><td>Laya</td><td>Laya's own trainer, RLCD plus cross-entropy, effective batch 64, 1 epoch</td><td>encoder learning rate from 1e-5, 2.5e-5, 6.25e-5 (head at four times)</td><td>typed yes-or-no head</td></tr>
+            <tr><td>StartLux</td><td>StartLux's own LoRA trainer, 1 epoch</td><td>learning rate from 5e-5, 1.5e-4, 4.5e-4</td><td>option-letter softmax</td></tr>
+            <tr><td>Gradient boosting</td><td>Optuna TPE, 100 trials, 5-fold cross-validation inside the training rows with early stopping per fold; refit on all 2,000 rows</td><td>searched inside the training rows</td><td>class probability</td></tr>
+            <tr><td>PFNs</td><td>no training; the 2,000 rows are the context</td><td>none</td><td>class probability</td></tr>
+            <tr><td>CSQC</td><td>PCA to 8; flipped quantum model, 6 layers, 1,200 Adam steps; 300,000 classical-shadow snapshots; Fourier surrogate</td><td>best step and cooperative weight</td><td>cooperative score mapped to a probability</td></tr>
+            <tr><td>TF-CAQFM</td><td>top fields by mutual information, quantile angles, trainable frequencies, correlation-aware entanglers, 2 layers, 3 re-uploads, 120 Adam steps</td><td>layout: 4 fields at 2 qubits or 8 fields at 1 qubit</td><td>calibrated circuit expectation</td></tr>
+            <tr><td>Quantum MKL</td><td>PCA to 6 qubits; ZZ and RY fidelity, ZZ projected and Z-observable kernels weighted by centred kernel-target alignment; SVC</td><td>SVC C from 0.1, 1, 10</td><td>SVC score mapped to a probability</td></tr>
+            <tr><td>Dressed quantum classifier</td><td>pre-net 23 to 6, RY embedding, 6 layers of CNOT rings and RY rotations, Adam 5e-4, batch 32, 50 epochs</td><td>best epoch</td><td>probability of |000000></td></tr>
+            <tr><td>Spiking networks</td><td>snnTorch: Adam, up to 60 epochs. Brian2: delta rule, up to 10 epochs</td><td>early stopping and epoch count</td><td>output probability; Brian2 firing mapped on validation</td></tr>
+          </tbody>
+        </table></div></div>
+      </div>
+    </section>
+
+    <section class="section" id="scoring">
+      <div class="container">
+        <div class="section-heading"><h2 class="section-title"><span class="n">5</span>Scoring</h2></div>
+        <ul>
+          <li><b>ROC-AUC</b>, the headline: the probability that a randomly chosen defaulter is ranked riskier than a randomly chosen client who paid.</li>
+          <li><b>PR-AUC:</b> average precision for the default class, which has a 22% base rate.</li>
+          <li><b>KS:</b> the largest gap between the score distributions of defaulters and payers.</li>
+          <li><b>Brier:</b> mean squared error of the probability. <b>ECE:</b> expected calibration error over 10 equal-count bins.</li>
+          <li>Each metric is computed per seed and averaged. The 95% interval resamples the 4,500 test rows 1,000 times and recomputes the mean-of-seeds ROC-AUC of every model on the same resample; the difference to XGBoost is paired on those resamples.</li>
+          <li>Zero-shot is the same readout before any training, shown where a model can answer untrained.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="releases">
+      <div class="container">
+        <div class="section-heading"><h2 class="section-title"><span class="n">6</span>Releases</h2></div>
+        <ul>
+          <li><b>v0.1</b> (December 2026): task setting S1 on UCI credit card default, 26 entries in six categories. A second dataset and more task settings are planned.</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-main">
+    <span class="wordmark">UnderwriteBench</span>
+    <p>A benchmark and leaderboard for credit risk scoring across six families of models. A personal project by Javier Mancilla Montero, currently at SquareOne Labs; it is not a SquareOne Labs product.</p>
+    <a class="footer-contact" href="https://www.linkedin.com/in/mancillamontero/" target="_blank" rel="noopener me"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.6 5.9h-2.2V14h2.2V5.9zM2.5 2a1.3 1.3 0 100 2.6 1.3 1.3 0 000-2.6zM14.6 9.4c0-2.2-1.2-3.7-3.2-3.7-1.1 0-1.8.6-2.1 1.1V5.9H7.2V14h2.2V9.8c0-1.1.2-2.1 1.5-2.1s1.4 1.2 1.4 2.2V14h2.3V9.4z"/></svg>Contact me on LinkedIn</a>
+  </div>
+  <div class="container footer-bottom"><span>UnderwriteBench</span><span>v0.1: 4,500 test clients, task setting S1</span><a href="#top">Back to top ↑</a></div>
+</footer>
+
+<script type="application/json" id="bench-data">{"bench":{"name":"UnderwriteBench","release":"v0.1","setting":"S1 Score","title":"A reproducible benchmark for credit risk scoring with language models, decision encoders and tabular foundation models","author":"Javier Mancilla Montero","affiliation":"SquareOne Labs"},"built":"2026-12-01 20:59","latest_eval":"2026-12-01","models":[{"key":"tabpfn3","name":"TabPFN-3","family":"TabPFN","category":"pfn","params":"","licence":"TabPFN-3 License v1.0","commercial":false,"source":"Prior-Labs/tabpfn_3","batch":0,"note":null,"dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7714181941567083,"pr_auc":0.517924983438164,"ks":0.4248226391109136,"brier":0.13919998883622495,"ece":0.031115362503407417,"seed_auc":[0.7719510534125692,0.7709130531401659,0.7713904759173901],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7539961936029814,0.788855368653352],"delta_xgb":0.01565239416292097,"delta_ci":[0.009275887788937509,0.021942700698369455]},{"key":"xgboost","name":"XGBoost (Optuna)","family":"XGBoost","category":"gbm","params":"","licence":"Apache-2.0","commercial":true,"source":"xgboost 3.x, 100 Optuna trials","batch":0,"note":null,"dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7557657999937873,"pr_auc":0.5000582679352346,"ks":0.40142557772218196,"brier":0.14737000916202736,"ece":0.05977950599407408,"seed_auc":[0.7575175449286373,0.7552967404784263,0.7544831145742981],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7377793872859755,0.7746095164382552]},{"key":"lightgbm","name":"LightGBM (Optuna)","family":"LightGBM","category":"gbm","params":"","licence":"MIT","commercial":true,"source":"lightgbm 4.7, 100 Optuna trials","batch":0,"note":null,"dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7615108352031198,"pr_auc":0.5197880880414344,"ks":0.4125138292508668,"brier":0.1439031095954767,"ece":0.05366580059637085,"seed_auc":[0.7619646018967878,0.7623465401185672,0.7602213635940043],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7433927968293487,0.7798082775488725],"delta_xgb":0.00574503520933245,"delta_ci":[0.001973602091275434,0.009433527281092485]},{"key":"catboost","name":"CatBoost (Optuna)","family":"CatBoost","category":"gbm","params":"","licence":"Apache-2.0","commercial":true,"source":"catboost 1.2.10, 100 Optuna trials","batch":0,"note":null,"dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7606875079152301,"pr_auc":0.5155747220363606,"ks":0.4068808139604346,"brier":0.14014936418302212,"ece":0.01684122642609095,"seed_auc":[0.7605387852242669,0.7603830851834064,0.7611406533380167],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7437051334662729,0.7784782584619435],"delta_xgb":0.004921707921442753,"delta_ci":[-0.0019186518077414754,0.012030036256295165]},{"key":"thinpfn","name":"ThinPFN v1.1","family":"ThinPFN","category":"pfn","params":"25.6M","licence":"CC BY-NC 4.0","commercial":false,"source":"github.com/maximer-v/thinpfn","batch":0,"note":null,"dev":false,"params_n":25600000.0,"private":false,"zeroshot":null,"roc_auc":0.7523357156682127,"pr_auc":0.4996180433844408,"ks":0.39272109477487294,"brier":0.1417648509740714,"ece":0.019479251889629633,"seed_auc":[0.7526972953211134,0.7547090660148101,0.7496007856687145],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7345466742968634,0.7696684485087549],"delta_xgb":-0.0034300843255746782,"delta_ci":[-0.011246911517306895,0.004792560300082261]},{"key":"kumo-tabular","name":"Kumo-Tabular Large","family":"Kumo-Tabular (NVIDIA)","category":"pfn","params":"213.7M","licence":"OpenMDW 1.1","commercial":true,"source":"nvidia/Kumo-Tabular","batch":0,"note":"Library defaults: size large, 8 estimators. Weights under OpenMDW 1.1.","dev":false,"params_n":213700000.0,"private":false,"zeroshot":null,"roc_auc":0.7757402323075194,"pr_auc":0.527396183899489,"ks":0.42195905824892416,"brier":0.137681794410393,"ece":0.020245702657572657,"seed_auc":[0.7751350188890243,0.7759350246238323,0.7761506534097019],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7592404737830085,0.7932016716667901],"delta_xgb":0.019974432313732082,"delta_ci":[0.013478611872284451,0.026637723974015926]},{"key":"thinpfn-r7","name":"ThinPFN v1.2 extended","family":"ThinPFN","category":"pfn","params":"25.6M","licence":"CC BY-NC 4.0","commercial":false,"source":"ThinPFN v1.2 extended checkpoint","batch":0,"note":"ThinPFN v1.2 extended: the v1.1 weights plus 3,000 steps of continued training on larger tables (512 to 4,096 rows). Same 25.6M parameters. Weights not yet in the public package. ThinPFN development tracked a validation split of this dataset when comparing checkpoints; no rows of it were used for training.","dev":false,"params_n":25600000.0,"private":false,"zeroshot":null,"roc_auc":0.7633457348559248,"pr_auc":0.5101182304230069,"ks":0.4022294066624133,"brier":0.1401239442028371,"ece":0.015829073846814822,"seed_auc":[0.7624758600420076,0.7660404734084114,0.7615208711173557],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7462606954263837,0.7804934905756686],"delta_xgb":0.007579934862137483,"delta_ci":[0.0004362424979553359,0.01488620121166057]},{"key":"laya","name":"Laya","family":"Laya","category":"encoder","params":"421M","licence":"Apache-2.0","commercial":true,"source":"convaiinnovations/laya","batch":1,"note":"Its best rate (1e-5) sat at the lower edge of the grid, so one lower rate (4e-6) was added; it scored lower on validation (0.750 vs 0.754) and 1e-5 stands.","dev":false,"params_n":421000000.0,"private":false,"zeroshot":0.6264244188130381,"best_lr":1e-05,"grid":{"4e-06":0.749789438832707,"1e-05":0.7542504312873565,"2.5e-05":0.6886657101865136,"6.25e-05":0.5989027584965062},"roc_auc":0.7490555965753637,"pr_auc":0.4885810750528948,"ks":0.39234355323933023,"brier":0.14636769745925926,"ece":0.038688325925925936,"seed_auc":[0.7520247456971018,0.7355378891604958,0.7596041548684935],"status":"done","eval_date":"2026-12-01","minutes":31.9,"ci":[0.7313460522451346,0.7676693771972127],"delta_xgb":-0.006710203418423655,"delta_ci":[-0.013427628128842406,0.0004104574623924563]},{"key":"laya-multilingual","name":"Laya multilingual","family":"Laya","category":"encoder","params":"322M","licence":"Apache-2.0","commercial":true,"source":"convaiinnovations/laya-multilingual","batch":1,"note":"Best learning rate is the highest in its grid; a higher rate might score higher.","dev":false,"params_n":322000000.0,"private":false,"zeroshot":0.5271216281120295,"best_lr":6.25e-05,"grid":{"1e-05":0.7073257860466198,"2.5e-05":0.6897925754680266,"6.25e-05":0.728582298921346},"roc_auc":0.7253381027820988,"pr_auc":0.4615396290873654,"ks":0.36512710963280504,"brier":0.15352132695111112,"ece":0.048069407407407394,"seed_auc":[0.7245406777109513,0.7304300389250101,0.7210435917103348],"status":"done","eval_date":"2026-12-01","minutes":17.5,"ci":[0.7073283155148147,0.744483570965196],"delta_xgb":-0.030427697211688587,"delta_ci":[-0.03873963642265847,-0.021553552881270668]},{"key":"modernbert-base","name":"ModernBERT base","family":"ModernBERT","category":"encoder","params":"150M","licence":"Apache-2.0","commercial":true,"source":"answerdotai/ModernBERT-base","batch":1,"note":null,"dev":false,"params_n":150000000.0,"private":false,"zeroshot":null,"best_lr":9e-05,"grid":{"1e-05":0.7262385353074774,"3e-05":0.7376814456403673,"9e-05":0.7468299653227539},"roc_auc":0.752725634831313,"pr_auc":0.5068114037732557,"ks":0.4066624133506333,"brier":0.14430308084490587,"ece":0.04608472986518519,"seed_auc":[0.7428150739431825,0.7583619954264906,0.7569998351242662],"status":"done","eval_date":"2026-12-01","minutes":7.2,"ci":[0.7348934242047717,0.7722807474635444],"delta_xgb":-0.0030401651624742954,"delta_ci":[-0.010759028196675175,0.004950514032264825]},{"key":"modernbert-large","name":"ModernBERT large","family":"ModernBERT","category":"encoder","params":"396M","licence":"Apache-2.0","commercial":true,"source":"answerdotai/ModernBERT-large","batch":1,"note":null,"dev":false,"params_n":396000000.0,"private":false,"zeroshot":null,"best_lr":3e-05,"grid":{"1e-05":0.745133858816559,"3e-05":0.7553453493572801,"9e-05":0.6417904379091421},"roc_auc":0.7524593963636538,"pr_auc":0.5061841214684538,"ks":0.4020516276102338,"brier":0.14546793655139037,"ece":0.041652885105925935,"seed_auc":[0.7426013089699568,0.758535473372569,0.7562414067484355],"status":"done","eval_date":"2026-12-01","minutes":12.1,"ci":[0.733847334613428,0.7725280291811555],"delta_xgb":-0.0033064036301335697,"delta_ci":[-0.00948381616949046,0.0038109494149298566]},{"key":"ettin-400m","name":"Ettin encoder 400M","family":"Ettin","category":"encoder","params":"400M","licence":"MIT","commercial":true,"source":"jhu-clsp/ettin-encoder-400m","batch":1,"note":"All three learning rates scored within 0.005 on validation.","dev":false,"params_n":400000000.0,"private":false,"zeroshot":null,"best_lr":1e-05,"grid":{"1e-05":0.7565070661423451,"3e-05":0.7526821136275188,"9e-05":0.7550781544967152},"roc_auc":0.7499732614570714,"pr_auc":0.49206417671114505,"ks":0.40308628257789186,"brier":0.14573315424167302,"ece":0.041509124837777765,"seed_auc":[0.7470416275385487,0.7573617015175735,0.7455164553150919],"status":"done","eval_date":"2026-12-01","minutes":14.4,"ci":[0.7317843529380751,0.7688879489205872],"delta_xgb":-0.005792538536715908,"delta_ci":[-0.012865138078864113,0.0014335154514105418]},{"key":"ettin-1b","name":"Ettin encoder 1B","family":"Ettin","category":"encoder","params":"1B","licence":"MIT","commercial":true,"source":"jhu-clsp/ettin-encoder-1b","batch":1,"note":"Best learning rate is the lowest in its grid.","dev":false,"params_n":1000000000.0,"private":false,"zeroshot":null,"best_lr":1e-05,"grid":{"1e-05":0.7652896450374362,"3e-05":0.7590396087337867,"9e-05":0.7555864055901812},"roc_auc":0.7568736215552322,"pr_auc":0.5072189642055084,"ks":0.4095355522261808,"brier":0.14270097678507634,"ece":0.039859267993333336,"seed_auc":[0.7579331751482089,0.7612259586090223,0.7514617309084654],"status":"done","eval_date":"2026-12-01","minutes":28.4,"ci":[0.7382161654678493,0.775793360933135],"delta_xgb":0.001107821561444844,"delta_ci":[-0.005615010165344811,0.008682078801487754]},{"key":"deberta-v3-base","name":"DeBERTa-v3 base","family":"DeBERTa-v3","category":"encoder","params":"184M","licence":"MIT","commercial":true,"source":"microsoft/deberta-v3-base","batch":1,"note":"Did not learn beyond the base rate at the two higher learning rates in one epoch (validation ROC-AUC 0.53 and 0.50). Weights load correctly; the model needs more steps than this protocol allows.","dev":false,"params_n":184000000.0,"private":false,"zeroshot":null,"best_lr":1e-05,"grid":{"1e-05":0.649379352807579,"3e-05":0.5280961204467963,"9e-05":0.49926230984148373},"roc_auc":0.6660786098825081,"pr_auc":0.3917991550705318,"ks":0.24827274747489228,"brier":0.16706732106168776,"ece":0.07344423659555556,"seed_auc":[0.6274261464239886,0.6649623294790644,0.7058473537444712],"status":"done","eval_date":"2026-12-01","minutes":8.9,"ci":[0.6476892929971348,0.6864688701274364],"delta_xgb":-0.08968719011127924,"delta_ci":[-0.10336706182934338,-0.07610321187545178]},{"key":"deberta-v3-large","name":"DeBERTa-v3 large","family":"DeBERTa-v3","category":"encoder","params":"435M","licence":"MIT","commercial":true,"source":"microsoft/deberta-v3-large","batch":1,"note":"Did not learn beyond the base rate at the two higher learning rates in one epoch (validation ROC-AUC 0.45 and 0.50). Weights load correctly; the model needs more steps than this protocol allows.","dev":false,"params_n":435000000.0,"private":false,"zeroshot":null,"best_lr":1e-05,"grid":{"1e-05":0.6936146236908903,"3e-05":0.45340353975104414,"9e-05":0.4994539931110195},"roc_auc":0.6766556032659731,"pr_auc":0.39222169256759337,"ks":0.2567846364490068,"brier":0.167022652687262,"ece":0.06755461915703706,"seed_auc":[0.6736960121577933,0.6686763345973804,0.6875944630427459],"status":"done","eval_date":"2026-12-01","minutes":21.6,"ci":[0.657899593749434,0.6962046394085027],"delta_xgb":-0.07911019672781427,"delta_ci":[-0.09222278982030842,-0.06621201540828878]},{"key":"startlux-0.8b","name":"StartLux-Decision 0.8B","family":"StartLux","category":"encoder","params":"0.8B","licence":"CC BY-NC 4.0","commercial":false,"source":"StartLuxLabs/StartLux-Decision","batch":1,"note":null,"dev":false,"params_n":800000000.0,"private":false,"zeroshot":0.6125526347859125,"best_lr":0.00015,"grid":{"5e-05":0.7435510196969083,"0.00015":0.7549794085699848,"0.00045":0.7316318054821416},"roc_auc":0.7482166897253744,"pr_auc":0.4608642270398635,"ks":0.40186429054449607,"brier":0.18670675933946748,"ece":0.18568459251851854,"seed_auc":[0.7520247456971018,0.7436231084093794,0.7490022150696422],"status":"done","eval_date":"2026-12-01","minutes":48.8,"ci":[0.7300869041872616,0.7670933402767292],"delta_xgb":-0.007549110268412984,"delta_ci":[-0.014310183772530525,-0.0006727869278320378]},{"key":"llama-3.2-1b","name":"Llama 3.2 1B Instruct","family":"Llama 3.2","category":"llm","params":"1.2B","licence":"Llama 3.2 Community","commercial":true,"source":"meta-llama/Llama-3.2-1B-Instruct","batch":1,"note":null,"dev":false,"params_n":1200000000.0,"private":false,"zeroshot":0.593506763489344,"best_lr":0.00015,"grid":{"5e-05":0.7257331885059741,"0.00015":0.7398364302766628,"0.00045":0.5888364825539182},"roc_auc":0.7390898381589355,"pr_auc":0.49516899135974235,"ks":0.3905351770741487,"brier":0.14288132434741638,"ece":0.0240247377911111,"seed_auc":[0.7405101111835928,0.7386184847203205,0.738140918572893],"status":"done","eval_date":"2026-12-01","minutes":38.2,"ci":[0.7215611466960455,0.757231765697332],"delta_xgb":-0.01667596183485187,"delta_ci":[-0.02601389518971257,-0.007090874007623444]},{"key":"apertus-1.5b","name":"Apertus 1.5B Instruct","family":"Apertus v1.1","category":"llm","params":"1.5B","licence":"Apache-2.0","commercial":true,"source":"swiss-ai/Apertus-v1.1-1.5B-Instruct","batch":1,"note":null,"dev":false,"params_n":1500000000.0,"private":false,"zeroshot":0.6183889490247242,"best_lr":0.00015,"grid":{"5e-05":0.7317508814526107,"0.00015":0.7464233644479812,"0.00045":0.6334870671878903},"roc_auc":0.7423895511795783,"pr_auc":0.4690535795182483,"ks":0.38931414084210875,"brier":0.15005620054676203,"ece":0.053564022385925926,"seed_auc":[0.7437560125879038,0.7471983311708328,0.7362143097799984],"status":"done","eval_date":"2026-12-01","minutes":57.9,"ci":[0.7245035098706972,0.7607241071988735],"delta_xgb":-0.013376248814209069,"delta_ci":[-0.02117958776037905,-0.006003441772611218]},{"key":"qwen3.5-2b","name":"Qwen3.5 2B","family":"Qwen3.5","category":"llm","params":"2.3B","licence":"Apache-2.0","commercial":true,"source":"Qwen/Qwen3.5-2B","batch":1,"note":"Its best rate (5e-5) sat at the lower edge of the grid, so one lower rate (1.67e-5) was added; it scored lower on validation (0.733 vs 0.767) and 5e-5 stands.","dev":false,"params_n":2300000000.0,"private":false,"zeroshot":0.6656502197148366,"best_lr":5e-05,"grid":{"1.67e-05":0.7326076475815961,"5e-05":0.7669567086240046,"0.00015":0.7346609819991984,"0.00045":0.7456101626984357},"roc_auc":0.7614218500968942,"pr_auc":0.49009968024412576,"ks":0.4002093204969211,"brier":0.1432162036621104,"ece":0.03665325140592593,"seed_auc":[0.7645052652707188,0.7559953834794515,0.7637649015405127],"status":"done","eval_date":"2026-12-01","minutes":67.8,"ci":[0.7443533660217256,0.7805783513683108],"delta_xgb":0.00565605010310688,"delta_ci":[-0.0017291651198009237,0.01360673070511315]},{"key":"gemma-4-e2b","name":"Gemma 4 E2B","family":"Gemma 4","category":"llm","params":"2B eff. (5.1B)","licence":"Apache-2.0","commercial":true,"source":"google/gemma-4-E2B-it","batch":1,"note":null,"dev":false,"params_n":2000000000.0,"private":false,"zeroshot":0.6536002408619417,"best_lr":0.00015,"grid":{"5e-05":0.7319077132185944,"0.00015":0.7608315568747495,"0.00045":0.7406380148583578},"roc_auc":0.7481321968855214,"pr_auc":0.4867008184616162,"ks":0.3980434746246688,"brier":0.14459716227437763,"ece":0.0347657152962963,"seed_auc":[0.7423734937168008,0.749242360160288,0.7527807367794752],"status":"done","eval_date":"2026-12-01","minutes":109.2,"ci":[0.7307712743474947,0.7663576058204982],"delta_xgb":-0.007633603108265996,"delta_ci":[-0.014612751866665113,-0.0001721179777657457]},{"key":"csqc-8q","name":"CSQC 8 qubits","family":"CSQC","category":"quantum","params":"8 qubits","licence":"Private research code","commercial":false,"source":"QML/CSQC, cooperative quantum-surrogate classifier","batch":0,"note":null,"dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7197447054578646,"pr_auc":0.4408967387633329,"ks":0.3390117491881662,"brier":0.1512259128387423,"ece":0.019221138427265066,"seed_auc":[0.7159922293349774,0.7142637581631409,0.7289781288754758],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7021201376222325,0.7387296028752247],"delta_xgb":-0.036021094535922726,"delta_ci":[-0.049514591369211255,-0.022997899602069667]},{"key":"tfcaqfm","name":"TF-CAQFM","family":"Variational circuits","category":"quantum","params":"8 qubits","licence":"Private research code","commercial":false,"source":"Trainable-frequency, correlation-aware quantum neural network from earlier quantum research","batch":0,"note":"8 fields at one qubit each, chosen on validation over 4 fields at two qubits each (0.750 vs 0.718). Fields ranked by mutual information on the training rows: PAY_0, PAY_2, LIMIT_BAL, PAY_6, PAY_3, PAY_5, PAY_AMT2, EDUCATION.","dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7470701104189517,"pr_auc":0.4845934234087856,"ks":0.3926733047070827,"brier":0.14334910745858395,"ece":0.022506026032830376,"seed_auc":[0.7485656528003786,0.7482092344747991,0.7444354439816773],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7298213346150965,0.7665639119973148],"delta_xgb":-0.008695689574835685,"delta_ci":[-0.01698209911452362,5.7917241200244024e-05]},{"key":"qmkl","name":"Quantum multiple kernel learning","family":"Quantum kernels","category":"quantum","params":"6 qubits","licence":"Private research code","commercial":false,"source":"Quantum multiple-kernel design from earlier quantum fraud-detection work","batch":0,"note":"Centred kernel-target alignment put all the weight on the Z-observable kernel (an RBF on per-qubit Z expectations); the two fidelity kernels and the projected kernel got zero weight. Deterministic: the three seeds give identical predictions.","dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7114356375314519,"pr_auc":0.4147431897445207,"ks":0.3422461809762078,"brier":0.15287339246960888,"ece":0.015005369442528138,"seed_auc":[0.7114356375314519,0.7114356375314519,0.7114356375314519],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.6921896486365817,0.7312178155309852],"delta_xgb":-0.044330162462335454,"delta_ci":[-0.05948599891238391,-0.02906757385914987]},{"key":"dqc","name":"Dressed quantum classifier","family":"Variational circuits","category":"quantum","params":"6 qubits","licence":"Private research code","commercial":false,"source":"Dressed quantum classifier design from earlier quantum fraud-detection work","batch":0,"note":"The classical pre-net (23 to 6) feeds the circuit; the epoch with the best validation ROC-AUC was kept (30 to 50 of 50).","dev":false,"params_n":null,"private":false,"zeroshot":null,"roc_auc":0.7007744858386081,"pr_auc":0.44890267100301057,"ks":0.325601856166233,"brier":0.15160842177314157,"ece":0.0434829738562126,"seed_auc":[0.6933040380217779,0.7057765288640061,0.7032428906300403],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.6813350550659479,0.7205721970069774],"delta_xgb":-0.054991314155179216,"delta_ci":[-0.07115046368370133,-0.03912132495144704]},{"key":"snntorch-lif","name":"Spiking network (snnTorch)","family":"Spiking LIF","category":"neuro","params":"11.4K","licence":"MIT","commercial":true,"source":"github.com/maximer-v/snn-tabular-credit","batch":0,"note":null,"dev":false,"params_n":11400.0,"private":false,"zeroshot":null,"roc_auc":0.7290045089928959,"pr_auc":0.4691802279317119,"ks":0.35568044693271395,"brier":0.19207623621762204,"ece":0.18462127096322964,"seed_auc":[0.7237448297120409,0.7336995964128775,0.7295691008537695],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.7112407020994423,0.7477295251502318],"delta_xgb":-0.02676129100089142,"delta_ci":[-0.03882049116759409,-0.015327595270968924]},{"key":"brian2-lif","name":"LIF network (Brian2)","family":"Spiking LIF","category":"neuro","params":"24","licence":"MIT","commercial":true,"source":"github.com/maximer-v/snn-tabular-credit","batch":0,"note":null,"dev":false,"params_n":24.0,"private":false,"zeroshot":null,"roc_auc":0.6953872548668211,"pr_auc":0.4510071613659609,"ks":0.3414715039773284,"brier":0.15174652435190514,"ece":0.03787523949778047,"seed_auc":[0.6961383235722121,0.6955517960702228,0.6944716449580284],"status":"done","eval_date":"2026-12-01","minutes":null,"ci":[0.6741708999782793,0.7165000479868645],"delta_xgb":-0.060378545126966277,"delta_ci":[-0.07680170919291329,-0.04305830077376177]}],"walk":{"row_id":"client_06270cfbd356535358e0","y":1,"text":"Semantic credit profile\n[applicant] sex=male; education=university; marital status=married; age=typical|q13|r+0.1\n[credit line] credit limit=low|q07|r-0.2\n[repayment status history] repayment status latest month=1 month late; repayment status 1 month earlier=2 months late; repayment status 2 months earlier=2 months late; repayment status 3 months earlier=2 months late; repayment status 4 months earlier=2 months late; repayment status 5 months earlier=2 months late\n[bill statements] bill amount latest month=high|q22|r+0.7; bill amount 1 month earlier=high|q21|r+0.7; bill amount 2 months earlier=high|q22|r+0.8; bill amount 3 months earlier=high|q22|r+1.0; bill amount 4 months earlier=high|q22|r+1.0; bill amount 5 months earlier=very high|q22|r+1.1\n[payments made] amount paid latest month=very low|q01|r-0.5; amount paid 1 month earlier=high|q20|r+1.0; amount paid 2 months earlier=high|q18|r+0.6; amount paid 3 months earlier=very low|q01|r-0.4; amount paid 4 months earlier=very high|q20|r+1.0; amount paid 5 months earlier=typical|q12|r+0.2","raw":{"LIMIT_BAL":100000,"SEX":1,"EDUCATION":2,"MARRIAGE":1,"AGE":35,"PAY_0":1,"PAY_2":2,"PAY_3":2,"PAY_4":2,"PAY_5":2,"PAY_6":2,"BILL_AMT1":59121,"BILL_AMT2":57604,"BILL_AMT3":62635,"BILL_AMT4":64994,"BILL_AMT5":63827,"BILL_AMT6":67839,"PAY_AMT1":0,"PAY_AMT2":6000,"PAY_AMT3":4000,"PAY_AMT4":0,"PAY_AMT5":5100,"PAY_AMT6":2200},"p":{"tabpfn3":0.4632905166666667,"xgboost":0.34167738,"lightgbm":0.3589541614179927,"catboost":0.6013737372474081,"thinpfn":0.6058853333333334,"kumo-tabular":0.4914301137129466,"thinpfn-r7":0.55856322,"laya":0.5486666666666666,"laya-multilingual":0.3867666666666667,"modernbert-base":0.5572073866666667,"modernbert-large":0.50319331,"ettin-400m":0.6170612766666667,"ettin-1b":0.6162198,"deberta-v3-base":0.30308247666666666,"deberta-v3-large":0.24849182333333333,"startlux-0.8b":0.483459,"llama-3.2-1b":0.5104031466666666,"apertus-1.5b":0.5420271266666666,"qwen3.5-2b":0.64651696,"gemma-4-e2b":0.5103655133333334,"csqc-8q":0.5587884036902068,"tfcaqfm":0.4434879824502355,"qmkl":0.6432627099551844,"dqc":0.5024816592534384,"snntorch-lif":0.8908492533333333,"brian2-lif":0.3116168946966999},"pct":{"tabpfn3":0.8811111111111111,"xgboost":0.8855555555555555,"lightgbm":0.8737777777777778,"catboost":0.9217777777777778,"thinpfn":0.922,"kumo-tabular":0.8906666666666667,"thinpfn-r7":0.9031111111111111,"laya":0.9228888888888889,"laya-multilingual":0.9557777777777777,"modernbert-base":0.9457777777777778,"modernbert-large":0.8815555555555555,"ettin-400m":0.9588888888888889,"ettin-1b":0.8977777777777778,"deberta-v3-base":0.9737777777777777,"deberta-v3-large":0.9328888888888889,"startlux-0.8b":0.8937777777777778,"llama-3.2-1b":0.8846666666666667,"apertus-1.5b":0.9582222222222222,"qwen3.5-2b":0.9444444444444444,"gemma-4-e2b":0.8555555555555555,"csqc-8q":0.9464444444444444,"tfcaqfm":0.8713333333333333,"qmkl":0.9853333333333333,"dqc":0.9413333333333334,"snntorch-lif":0.9417777777777778,"brian2-lif":0.7766666666666666}},"draws":{"train2000":{"rows":2000,"defaults":442,"prevalence":0.221,"source_split":["train"],"csv_sha256":"ede127dda979fb763240b95dc7e38073adc4cff1f35c14b30289211452f3afd9"},"val1000":{"rows":1000,"defaults":221,"prevalence":0.221,"source_split":["validation"],"csv_sha256":"cfb7bc88eccae110c58481d80d827f519f317a3425c712f689987e3d7584b9b2"},"test":{"rows":4500,"defaults":995,"prevalence":0.2211,"source_split":["test"],"csv_sha256":"ff00138b5d32957504847f236eeaae583abfec333e20f3257deab937402c2309"}},"n_boot":1000,"preview":false}</script>
+<script>
+(function () {
+  var D = JSON.parse(document.getElementById("bench-data").textContent);
+  var use = { train2000: ["train", "learning, and the PFN context"], val1000: ["validation", "every model choice"], test: ["test", "every reported number"] };
+  document.getElementById("draws").innerHTML = Object.keys(use).map(function (k) {
+    var d = D.draws[k];
+    return "<tr><td>" + k + "</td><td>" + use[k][0] + "</td><td>" + d.rows.toLocaleString("en-US") + "</td><td>" + d.defaults.toLocaleString("en-US") + "</td><td>" + use[k][1] + "</td></tr>";
+  }).join("");
+  var esc = function (s) { return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); };
+  document.getElementById("profile-example").innerHTML = D.walk.text.split("\n").map(function (l, i) {
+    if (i === 0) return '<span class="m">' + esc(l) + "</span>";
+    var m = l.match(/^\[(.+?)\] (.*)$/); if (!m) return esc(l);
+    return '<span class="m">[' + esc(m[1]) + "]</span> " + m[2].split("; ").map(function (kv) { var j = kv.indexOf("="); return '<span class="k">' + esc(kv.slice(0, j)) + '</span>=<span class="v">' + esc(kv.slice(j + 1)) + "</span>"; }).join("; ");
+  }).join("\n");
+})();
+</script>
